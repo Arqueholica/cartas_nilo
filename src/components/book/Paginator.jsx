@@ -75,6 +75,29 @@ const SAFETY = 4;
  *  misma página que su cabecera (unas tres líneas) */
 const NOTE_MIN_TEXT = 72;
 
+/** Ancho de caja por debajo del cual una nota completa va a una sola
+ *  columna: dos columnas más estrechas se leen mal */
+const NOTE_TWO_COL_MIN_W = 420;
+
+/** Alto de caja, en px, a partir del cual la galería pone dos imágenes
+ *  por página (por debajo, una) */
+const GALLERY_TWO_MIN_H = 420;
+
+/** Fracción de la caja que pueden ocupar, juntos, los pies de foto de
+ *  una página de galería (y su título); si se pasan, una imagen por página */
+const GALLERY_MAX_CAPTIONS = 0.45;
+
+/** Líneas que, como mucho, lleva una nota completa a una sola columna
+ *  (a todo el ancho de la caja). Con más texto, dos columnas. */
+const NOTE_ONE_COL_LINES = 8;
+
+/** Alto mínimo de la imagen de una nota completa antes de aceptar que la
+ *  nota no cabe en una página: el mayor de estos dos (ver composeFullNote).
+ *  En escritorio y tableta todas las notas caben muy por encima; en el
+ *  móvil evita imágenes diminutas por meter la nota en una sola página. */
+const NOTE_MIN_IMG = 110;
+const NOTE_MIN_IMG_FR = 0.28;
+
 /** Caracteres mínimos del trozo de un párrafo de nota que pasa a la
  *  página siguiente (un par de líneas a dos columnas) */
 const NOTE_MIN_TAIL = 90;
@@ -114,6 +137,9 @@ export default function Paginator({ sections, codexWidth, codexHeight, layout = 
         lh:     parseFloat(cs.lineHeight) || 0,
         // Solo los bloques de texto corrido se miden línea a línea
         text:   SPLITTABLE.has(type) && flat[i].block.text ? measureLines(el) : null,
+        // Galería: lo que ocupan el pie y el texto, sin la imagen
+        capH:   type === 'gallery-item'
+          ? el.offsetHeight - (el.querySelector('.gallery-img-wrap')?.offsetHeight || 0) : 0,
       };
     });
 
@@ -128,12 +154,45 @@ export default function Paginator({ sections, codexWidth, codexHeight, layout = 
     let used = 0;      // alto ocupado de la caja
     let prev = -1;     // índice del bloque anterior EN ESTA página
 
+    // ── Imágenes a doble página ──
+    // Se anclan en un punto del texto pero no lo cortan: quedan en espera
+    // y se colocan en la siguiente doble página libre (la próxima página
+    // izquierda). El texto sigue llenando la página en curso y continúa
+    // después de la imagen. En página única ocupan la página siguiente.
+    const pending = [];
+    const secCount = (li) => {
+      let n = 0;
+      for (let k = pages.length - 1; k >= 0 && pages[k].section === li; k--) n++;
+      return n;
+    };
+    const placeSpreads = (li) => {
+      while (pending.length) {
+        const { block: sb, i: si } = pending.shift();
+        const parts = layout === 'spread' ? ['left', 'right'] : ['whole'];
+        for (const part of parts) {
+          pages.push({ section: li, blocks: [{ ...sb, part }], tone: 'image', anchor: [si, 0] });
+        }
+      }
+    };
+
     const open = (li, tone) => {
+      // ¿Toca colocar una imagen a doble página antes de esta página?
+      if (pending.length && pages.length && pages[pages.length - 1].section === li
+          && (layout !== 'spread' || secCount(li) % 2 === 0)) placeSpreads(li);
       cur = { section: li, blocks: [], tone };
       pages.push(cur);
       used = 0;
       prev = -1;
       return cur;
+    };
+
+    /** Al acabar una sección, la imagen que siga en espera va al final,
+     *  en doble página (con una página en blanco antes si hace falta) */
+    const flushSpreads = (li) => {
+      if (!pending.length) return;
+      if (layout === 'spread' && secCount(li) % 2 === 1)
+        pages.push({ section: li, blocks: [], blank: true, anchor: pages[pages.length - 1].anchor });
+      placeSpreads(li);
     };
     const avail = () => boxHeight - SAFETY - used;
     const scratch = [];   // copias de párrafos creadas para medir trozos
@@ -142,10 +201,19 @@ export default function Paginator({ sections, codexWidth, codexHeight, layout = 
       const { block } = item;
       const m = metrics[i];
 
+      // Cambio de sección: la imagen en espera de la anterior, al final
+      if (pending.length && flat[i - 1] && flat[i - 1].li !== item.li) flushSpreads(flat[i - 1].li);
+
+      // Imagen a doble página: en espera hasta la próxima doble página
+      if (block.type === 'spread-image') {
+        pending.push({ block, i });
+        return;
+      }
+
       // La nota completa ocupa su propia página. Si no cabe en una,
       // sigue en la siguiente, también con el tinte de nota.
       if (block.type === 'full-note') {
-        splitFullNote(els[i], block, boxHeight - SAFETY).forEach((part, k) => {
+        composeFullNote(els[i], block, boxHeight - SAFETY).forEach((part, k) => {
           open(item.li, 'note').blocks.push(part);
           cur.anchor = [i, k];
         });
@@ -154,6 +222,35 @@ export default function Paginator({ sections, codexWidth, codexHeight, layout = 
       }
 
       if (!cur || cur.section !== item.li) open(item.li);
+
+      // ── Galería ──
+      // Las imágenes no se reparten midiendo: van dos por página (una en
+      // pantallas bajas) y cada carta empieza página, porque la carta se
+      // indica en la cabecera. En la página, las imágenes se reparten el
+      // alto de la caja (ver CSS de .pg--gallery). Solo se mide el pie de
+      // foto: si dos pies largos dejarían poco sitio a las imágenes, cada
+      // imagen va sola.
+      if (block.type === 'gallery-item') {
+        const per = boxHeight >= GALLERY_TWO_MIN_H ? 2 : 1;
+        const here = cur.blocks.filter((b) => b.type === 'gallery-item');
+        const capsHere = cur.blocks.reduce((a, b) => a + (b.capH || 0), 0) + (cur.headH || 0);
+        const full = here.length >= per
+          || (here.length && here[0].origin !== block.origin)
+          || (here.length && capsHere + m.capH > boxHeight * GALLERY_MAX_CAPTIONS);
+        if (full) open(item.li);
+        if (!cur.anchor) cur.anchor = [i, 0];
+        cur.group = block.origin;
+        cur.blocks.push({ ...block, capH: m.capH });
+        prev = i;
+        return;
+      }
+      if (block.type === 'section-head' && flat[i + 1]?.block.type === 'gallery-item') {
+        if (!cur.anchor) cur.anchor = [i, 0];
+        cur.blocks.push(block);
+        cur.headH = gapBefore(i, -1) + m.ink;
+        prev = i;
+        return;
+      }
 
       // Un encabezado no se queda solo al pie: necesita sitio para sí
       // mismo y para el principio de lo que viene detrás — dos líneas
@@ -261,6 +358,8 @@ export default function Paginator({ sections, codexWidth, codexHeight, layout = 
       }
     });
 
+    if (pending.length && flat.length) flushSpreads(flat[flat.length - 1].li);
+
     // Retirar las copias de medición
     scratch.forEach((el) => el.remove());
 
@@ -335,6 +434,11 @@ export default function Paginator({ sections, codexWidth, codexHeight, layout = 
     const root = document.documentElement.style;
     root.setProperty('--box-w', `${w}px`);
     root.setProperty('--box-h', `${h}px`);
+    // Distancia entre la caja de una página izquierda y la de la derecha:
+    // lo que la imagen a doble página «pierde» en el lomo para seguir
+    // continua de una caja a otra
+    const pgW = ruler.current?.querySelector('.pg')?.getBoundingClientRect().width || 0;
+    root.setProperty('--spread-gap', `${Math.max(0, pgW - w)}px`);
     setBox((b) => (Math.abs(b.w - w) > 0.01 || Math.abs(b.h - h) > 0.01 ? { w, h } : b));
   }, []);
 
@@ -382,13 +486,99 @@ export default function Paginator({ sections, codexWidth, codexHeight, layout = 
 }
 
 /**
+ * Compone una nota completa: cuántas columnas y qué alto de imagen.
+ *
+ * La norma es que la nota quepa en UNA página, con la imagen lo más
+ * grande posible:
+ *
+ *   · la imagen nunca se deforma ni pasa de su resolución: como mucho
+ *     un píxel de imagen por píxel de pantalla, y nunca más ancha que
+ *     la caja;
+ *   · una columna si hay poco texto —dos columnas a medio llenar no
+ *     tienen sentido— y dos si el texto es largo, porque a todo el
+ *     ancho la línea sería demasiado larga; en cajas estrechas (móvil en
+ *     vertical), siempre una;
+ *   · el texto se mide de verdad en una y en dos columnas, y la imagen
+ *     toma todo el alto que el texto deja libre.
+ *
+ * Solo si ni con la imagen reducida a su mínimo cabe el texto (pasa en
+ * pantallas pequeñas), la nota continúa en la página siguiente, con el
+ * texto seguido de una columna a la otra (splitFullNote).
+ *
+ * Devuelve las páginas de la nota: bloques full-note con `cols` (1 o 2)
+ * y, en la primera, `imgH` (alto de la imagen en px).
+ */
+function composeFullNote(el, block, boxHeight) {
+  const cols = el?.querySelector('.fnp-cols');
+  if (!cols) return [block];
+  const img = el.querySelector('.fnp-fig img');
+  const boxW = cols.clientWidth || el.clientWidth;
+
+  // Alto máximo de la imagen: el de su resolución, o el que da su
+  // proporción al ancho de la caja, el menor de los dos
+  let maxImg = 0;
+  if (img) {
+    const nw = +img.getAttribute('width') || img.naturalWidth || 0;
+    const nh = +img.getAttribute('height') || img.naturalHeight || 0;
+    maxImg = nw && nh ? Math.min(nh, (boxW * nh) / nw) : img.getBoundingClientRect().height;
+  }
+
+  // Alto del texto en una y en dos columnas, y de todo lo demás
+  const textH = (c) => {
+    cols.style.columnCount = String(c);
+    const h = cols.getBoundingClientRect().height;
+    cols.style.columnCount = '';
+    return h;
+  };
+  const h1 = textH(1);
+  const h2 = textH(2);
+  const imgNow = img ? img.getBoundingClientRect().height : 0;
+  const head = el.getBoundingClientRect().height - imgNow - cols.getBoundingClientRect().height;
+  const room = (h) => boxHeight - head - h;          // alto libre para la imagen
+
+  // Una columna si hay poco texto: a ancho completo no pasa de
+  // NOTE_ONE_COL_LINES líneas. Con más, dos columnas, como el impreso:
+  // a todo el ancho de la caja, la línea de nota se haría demasiado larga
+  // para leerla bien. En cajas estrechas, siempre una.
+  const p0 = cols.querySelector('.fnp-text');
+  const lh = p0 ? parseFloat(getComputedStyle(p0).lineHeight) || 20 : 20;
+  let n;
+  if (boxW < NOTE_TWO_COL_MIN_W) n = 1;
+  else n = h1 / lh <= NOTE_ONE_COL_LINES + 0.5 ? 1 : 2;
+  // …salvo que en dos columnas no quepa y en una sí
+  const floor = Math.min(maxImg, Math.max(NOTE_MIN_IMG, boxHeight * NOTE_MIN_IMG_FR));
+  if (n === 2 && img && Math.min(maxImg, room(h2)) < floor && Math.min(maxImg, room(h1)) >= floor) n = 1;
+
+  const tH = n === 1 ? h1 : h2;
+  const minImg = img ? Math.min(maxImg, Math.max(NOTE_MIN_IMG, boxHeight * NOTE_MIN_IMG_FR)) : 0;
+  const fitImg = img ? Math.min(maxImg, room(tH)) : 0;
+
+  // Cabe en una página
+  if (img ? fitImg >= minImg : room(tH) >= 0) {
+    return [{ ...block, cols: n, imgH: img ? Math.floor(fitImg) : undefined }];
+  }
+
+  // No cabe ni con la imagen al mínimo: la imagen se queda en un alto
+  // razonable y el texto sigue en la página siguiente
+  const imgH = img ? Math.floor(Math.min(maxImg, Math.max(minImg, boxHeight * 0.38))) : undefined;
+  const saved = img ? { h: img.style.height, mh: img.style.maxHeight, w: img.style.width } : null;
+  if (img) Object.assign(img.style, { height: `${imgH}px`, maxHeight: 'none', width: 'auto' });
+  cols.style.columnCount = String(n);
+  const parts = splitFullNote(el, block, boxHeight)
+    .map((part, k) => ({ ...part, cols: n, imgH: k === 0 ? imgH : undefined }));
+  cols.style.columnCount = '';
+  if (img) Object.assign(img.style, { height: saved.h, maxHeight: saved.mh, width: saved.w });
+  return parts;
+}
+
+/**
  * Reparte una nota completa en tantas páginas como necesite.
  *
- * El texto de la nota va a dos columnas, como en el impreso, así que
- * no se mide por alturas: se le da a la caja de columnas el alto de la
- * página y se pregunta al navegador si el texto le cabe en dos
- * columnas. Si se desborda a una tercera, es que no cabe. Con eso se
- * busca cuántos párrafos entran en cada página.
+ * El texto puede ir en columnas, así que no se mide por alturas: se le
+ * da a la caja de columnas el alto de la página y se pregunta al
+ * navegador si el texto le cabe en el número de columnas fijado (lo
+ * fija composeFullNote). Si se desborda a una columna más, es que no
+ * cabe. Con eso se busca cuánto texto entra en cada página.
  *
  * La primera página lleva la etiqueta, la ilustración y el título; las
  * siguientes solo la etiqueta, marcada como continuación.
@@ -424,7 +614,7 @@ function splitFullNote(el, block, boxHeight) {
   const saved = { height: cols.style.height, width: cols.style.width };
   const clones = [];                                // trozos creados para medir
 
-  /** ¿Caben los párrafos [from, to) en dos columnas de `h` px? */
+  /** ¿Caben los párrafos [from, to) en las columnas, con `h` px de alto? */
   const fits = (from, to, h, extra) => {
     kids.forEach((k, j) => { k.style.display = (j >= from && j < to) ? '' : 'none'; });
     if (extra) extra.style.display = '';

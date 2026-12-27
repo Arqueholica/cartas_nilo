@@ -6,7 +6,8 @@ import ReadingOptions from './ReadingOptions';
  *
  *   izquierda  índice · marcador · (volver a la lectura)
  *   centro     dónde está el lector
- *   derecha    opciones de lectura · pantalla completa (si el navegador la admite)
+ *   derecha    música (silenciar) · opciones de lectura · pantalla completa
+ *              (si el navegador la admite)
  *
  * Tema, tamaño de letra, modo del marcador, animaciones y sonido viven
  * en el panel «Opciones de lectura» (botón «Aa»).
@@ -24,11 +25,12 @@ export default function Header({ spread, total, label,
                                  onMenuOpen, onFullscreen,
                                  bookmarkMode, onBookmark, bookmarked, onReturn,
                                  optionsOpen, onOptionsToggle, onOptionsClose,
-                                 prefs, onSet, onFont, soundReady }) {
+                                 prefs, onSet, onFont, soundReady, onToggleMute }) {
   // La pantalla completa no existe en todos los navegadores (iPhone)
   const canFullscreen = typeof document !== 'undefined' && document.fullscreenEnabled;
 
   const isAuto = bookmarkMode === 'auto';
+  const silent = !prefs.sound || prefs.muted;
   const bookmarkTitle = isAuto
     ? 'Marcador automático: la cinta sigue tu lectura. Pulsa para cambiar de modo.'
     : bookmarked ? 'Quitar la cinta de esta página' : 'Poner la cinta en esta página';
@@ -74,6 +76,26 @@ export default function Header({ spread, total, label,
       </div>
 
       <div className="bar-r">
+        {/* Música: silenciar y volver a sonar con un toque */}
+        {soundReady && (
+          <>
+            <button
+              className={`btn icon-btn snd-btn${silent ? ' off' : ''}`}
+              onClick={onToggleMute}
+              title={silent ? 'Activar la música' : 'Silenciar la música'}
+              aria-label={silent ? 'Activar la música' : 'Silenciar la música'}
+              aria-pressed={silent}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 9v6h4l5 4V5L8 9H4z" />
+                {silent
+                  ? <path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                  : <path d="M16 8.8a4.6 4.6 0 010 6.4M18.6 6.4a8.2 8.2 0 010 11.2" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />}
+              </svg>
+            </button>
+            <div className="sep" />
+          </>
+        )}
         <div className="ro-anchor">
           <button
             className={`btn ro-trigger${optionsOpen ? ' on' : ''}`}

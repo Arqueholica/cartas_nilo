@@ -89,6 +89,13 @@ Dos detalles que ahorran trabajo:
 - **Si se añade o se sustituye una imagen, hay que avisar a quien
   mantiene el lector**: el sistema necesita registrar su tamaño para
   que la página que la contiene se componga bien.
+- **Las imágenes, a la mayor resolución disponible.** El lector nunca
+  amplía una imagen por encima de su tamaño real, para que no pierda
+  calidad: una imagen pequeña se verá pequeña. Como referencia, unos
+  2000 px por el lado largo; la portada, unos 2000 × 3000 px.
+- **La música**, en MP3 o AAC, normalizada a unos −16 LUFS y con los
+  picos por debajo de −1 dB, para que suene igual de fuerte que el resto
+  de contenidos de la web y no sature.
 
 ---
 

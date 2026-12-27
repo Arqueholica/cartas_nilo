@@ -277,6 +277,10 @@ const imageSizes = {
     539,
     345
   ],
+  "/images/c06-doble-acantilado-convento.jpg": [
+    1127,
+    975
+  ],
   "/images/c06-nota-04.jpg": [
     2500,
     1983
@@ -392,6 +396,10 @@ const imageSizes = {
   "/images/nadar-gautier.jpg": [
     219,
     294
+  ],
+  "/images/portada-noticias-desde-el-nilo.jpg": [
+    1024,
+    1536
   ],
   "/images/quilleboeuf.jpg": [
     510,

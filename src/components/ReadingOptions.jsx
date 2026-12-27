@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { FONT_STEPS } from '../hooks/useReaderPrefs';
+import { FONT_STEPS, VOLUME } from '../hooks/useReaderPrefs';
 
 /**
  * ReadingOptions — panel «Opciones de lectura»
  *
  * Reúne todo lo que el lector puede ajustar: tema, tamaño de letra,
- * modo del marcador, animaciones y sonido. Se abre desde el botón «Aa»
+ * modo del marcador, animaciones y sonido (activar la música, silenciarla
+ * y su volumen, de 1 a 10). Se abre desde el botón «Aa»
  * de la barra superior y se cierra al pulsar fuera o con Escape.
  *
  * No tiene estado propio: lee y escribe las preferencias de
@@ -17,7 +18,7 @@ import { FONT_STEPS } from '../hooks/useReaderPrefs';
  *   prefs      preferencias actuales
  *   onSet      (clave, valor)
  *   onFont     (±1)
- *   soundReady hay sonidos en el libro (si no, la opción sale como
+ *   soundReady el libro tiene música (si no, la opción sale como
  *              «próximamente»)
  */
 const THEMES = [
@@ -149,15 +150,49 @@ export default function ReadingOptions({ open, onClose, prefs, onSet, onFont, so
         <Switch on={prefs.animations} onChange={(v) => onSet('animations', v)} label="Animaciones" />
       </div>
 
-      {/* Sonido */}
+      {/* Sonido: activar, silenciar y volumen */}
       <div className={`ro-row${soundReady ? '' : ' ro-row--soon'}`}>
         <span className="ro-label">
           Sonido
-          <small>{soundReady ? 'Al pasar página' : 'Próximamente'}</small>
+          <small>{soundReady ? 'Música de fondo' : 'Próximamente'}</small>
         </span>
         <Switch on={soundReady && prefs.sound} onChange={(v) => onSet('sound', v)}
                 disabled={!soundReady} label="Sonido" />
       </div>
+      {soundReady && (
+        <div className={`ro-row ro-vol${prefs.sound ? '' : ' ro-row--off'}`}>
+          <button
+            type="button"
+            className={`ro-mute${prefs.muted ? ' on' : ''}`}
+            onClick={() => onSet('muted', !prefs.muted)}
+            disabled={!prefs.sound}
+            aria-pressed={prefs.muted}
+            aria-label={prefs.muted ? 'Quitar el silencio' : 'Silenciar'}
+            title={prefs.muted ? 'Quitar el silencio' : 'Silenciar'}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9v6h4l5 4V5L8 9H4z" />
+              {prefs.muted
+                ? <path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                : <path d="M16 8.8a4.6 4.6 0 010 6.4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />}
+            </svg>
+          </button>
+          <input
+            type="range"
+            className="ro-range"
+            min={VOLUME.min}
+            max={VOLUME.max}
+            step="1"
+            value={prefs.volume}
+            disabled={!prefs.sound}
+            onChange={(e) => onSet('volume', Number(e.target.value))}
+            aria-label="Volumen de la música"
+            aria-valuetext={`${prefs.volume} de ${VOLUME.max}`}
+            style={{ '--fill': `${((prefs.volume - VOLUME.min) / (VOLUME.max - VOLUME.min)) * 100}%` }}
+          />
+          <span className="ro-vol-n" aria-hidden="true">{prefs.muted ? '—' : prefs.volume}</span>
+        </div>
+      )}
     </div>
   );
 }

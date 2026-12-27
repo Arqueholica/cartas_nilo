@@ -18,7 +18,7 @@ import { imgDims } from '../imageSizes';
  *   ],
  * }
  */
-export default function FullNotePage({ title, blocks = [], cont, runsOn, onLightbox }) {
+export default function FullNotePage({ title, blocks = [], cont, runsOn, cols = 2, imgH, onLightbox }) {
   const images = blocks.filter((b) => b.type === 'note-image');
   const paras  = blocks.filter((b) => b.type === 'note-paragraph');
 
@@ -31,6 +31,7 @@ export default function FullNotePage({ title, blocks = [], cont, runsOn, onLight
           <img
             src={img.src}
             {...imgDims(img.src)}
+            style={imgH ? { height: `${imgH}px`, width: 'auto', maxHeight: 'none' } : undefined}
             alt={img.caption || title || ''}
             loading="lazy"
             onClick={() => onLightbox?.(img.src, img.caption)}
@@ -43,7 +44,14 @@ export default function FullNotePage({ title, blocks = [], cont, runsOn, onLight
 
       {title && <h2 className="fnp-title">{title}</h2>}
 
-      <div className="fnp-cols">
+      {/* Las columnas y el alto de la imagen los calcula el paginador
+          (composeFullNote). Si la nota sigue en la página siguiente, el
+          texto llena la primera columna antes de pasar a la segunda; si
+          acaba aquí, las columnas se equilibran. */}
+      <div
+        className={`fnp-cols fnp-cols--${cols}`}
+        style={{ columnCount: cols, columnFill: runsOn ? 'auto' : 'balance' }}
+      >
         {paras.map((p, i) => (
           <p className="fnp-text" key={i}>{parseText(p.text)}</p>
         ))}

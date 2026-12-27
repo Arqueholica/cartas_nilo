@@ -33,6 +33,7 @@ export const CHROME_TOKENS = {
   'chapter.to':    (c) => c.chapterTo,      // «A Louis Bouilhet»
   'chapter.date':  (c) => c.chapterDate,
   'section':       (c) => c.section,        // «Glosario», «Galería»…
+  'group':         (c) => c.group,          // galería: la carta («Carta IV»)
   'folio':         (c) => c.folio,
 };
 

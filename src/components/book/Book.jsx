@@ -32,7 +32,8 @@ export default function Book({ spreads, spread, flipping, flipDirection,
      ahí están las flechas. */
   const onTap = (e) => {
     if (document.documentElement.dataset.pointer !== 'coarse') return;
-    if (e.target.closest('a, button, input, sup, img, [role="button"], .inl, .ribbon, .ht-link, .fnp-fig, .gallery-img-wrap')) return;
+    if (e.target.closest('a, button, input, sup, [role="button"], .inl, .ribbon, .ht-link, .fnp-fig, .gallery-img-wrap')) return;
+    if (e.target.closest('img') && !e.target.closest('.spread-img')) return;
     if (String(window.getSelection?.() || '').length) return;
     const r = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;

@@ -13,12 +13,15 @@ import { useState, useEffect, useCallback } from 'react';
  *   bookmarkMode  'auto'   la cinta sigue la lectura
  *                 'manual' la cinta solo está donde el lector la pone
  *   animations    pasar página con animación
- *   sound         sonidos (pasar página; más adelante, ambiente)
+ *   sound         sonido activado (música de fondo del libro)
+ *   volume        volumen de la música, 1–10 (por defecto 3: bajo)
+ *   muted         silenciado desde la barra (conserva el volumen)
  *
  * Cuando haya cuentas de usuario, este es el único sitio que tendrá que
  * leer y escribir en la nube en vez de en el navegador.
  */
-const KEY = 'linotipo_prefs_v1';
+const KEY = 'linotipo_prefs_v2';
+const OLD_KEY = 'linotipo_prefs_v1';
 
 /** Límites del tamaño de letra, en pasos de 1 px sobre la base */
 export const FONT_STEPS = { min: -2, max: 4 };
@@ -34,13 +37,23 @@ const DEFAULTS = {
   bookmarkMode: 'auto',
   // Si el sistema pide reducir el movimiento, se respeta de entrada
   animations:   !reducedMotion(),
-  sound:        false,
+  sound:        true,
+  volume:       3,
+  muted:        false,
 };
+
+/** Límites del volumen */
+export const VOLUME = { min: 1, max: 10 };
 
 function load() {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) || '{}');
-    return { ...DEFAULTS, ...raw };
+    const raw = localStorage.getItem(KEY);
+    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
+    // Versión anterior: se conserva todo menos `sound`, que entonces no
+    // se podía elegir (no había audio) y valía false por defecto
+    const old = JSON.parse(localStorage.getItem(OLD_KEY) || '{}');
+    delete old.sound;
+    return { ...DEFAULTS, ...old };
   } catch {
     return { ...DEFAULTS };
   }

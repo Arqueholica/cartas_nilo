@@ -83,15 +83,25 @@ export const letters = RAW.map((c) => ({
 
 /* ─────────── Portada y contraportada (páginas únicas) ─────────── */
 export const coverPage = {
-  type: 'cover',
-  blocks: [
-    { type: 'cover-ornament', symbol: '❧ ❧ ❧' },
-    { type: 'cover-title',   text: meta.title },
-    { type: 'cover-image',   src: '/images/mapa-africa-1850.jpg',
-      caption: 'Mapa de África en 1850' },
-    { type: 'cover-author',  text: meta.author },
-    { type: 'cover-imprint', text: meta.imprint },
-  ],
+  type:    'cover',
+  // La ilustración lleva ya el título, el autor y el sello
+  artwork: '/images/portada-noticias-desde-el-nilo.jpg',
+  alt:     `${meta.title}, de ${meta.author}. ${meta.imprint}. Ilustración: el Nilo, `
+         + 'turquesa, serpentea entre dunas y palmeras; una falúa navega río abajo.',
+  title:   meta.title,
+  // «Comenzar lectura»: en la franja libre del pie, entre «Flaubert» y el
+  // sello (posición en % de la ilustración)
+  start:   { x: 58, bottom: 0.9 },
+};
+
+/* ─────────── Música ───────────
+ * Música de fondo del libro: suena en bucle desde el primer gesto de
+ * lectura («Comenzar lectura»). El lector la activa, silencia y ajusta en
+ * la barra y en «Opciones de lectura». null si el libro no tiene música. */
+export const soundtrack = {
+  src:   '/audio/flauta-intro-y-percusion.mp3',
+  title: 'Flauta · intro y percusión',
+  loop:  true,
 };
 
 export const backCoverPage = {

@@ -9,7 +9,7 @@
  * Tokens disponibles (ver `components/book/pageChrome.js`):
  *   book.title · book.author · book.imprint
  *   chapter.label · chapter.title · chapter.to · chapter.date
- *   section · folio
+ *   section · group · folio
  *
  * verso = página izquierda (folio par) · recto = derecha (folio impar)
  *
@@ -27,8 +27,22 @@ export const chrome = {
     recto: { left: null, center: 'folio', right: null },
   },
 
-  /* Galería y glosario. No llevan folio: en el pie va el nombre de la
-     sección y la página dentro de ella («Glosario · 2/5»). */
+  /* Galería. En la cabecera, la carta a la que pertenecen las imágenes
+     de la página (cada carta empieza página); en el pie, la sección y la
+     página dentro de ella. */
+  gallery: {
+    head: {
+      verso: { left: null, center: 'group', right: null },
+      recto: { left: null, center: 'group', right: null },
+    },
+    foot: {
+      verso: { left: null, center: 'section', right: null },
+      recto: { left: null, center: 'section', right: null },
+    },
+  },
+
+  /* Glosario. No lleva folio: en el pie va el nombre de la sección y la
+     página dentro de ella («Glosario · 2/5»). */
   backMatter: {
     head: {
       verso: { left: null, center: null, right: null },

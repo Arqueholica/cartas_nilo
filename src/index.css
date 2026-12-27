@@ -383,15 +383,19 @@ sup.fn:hover{color:var(--accent-light)}
 /* La imagen lleva su ancho y alto reales (imgDims): con `height:auto`
    el navegador conoce su proporción antes de descargarla, y el techo
    de altura la mantiene dentro de la página. */
-.pg-box > .gallery-item .gallery-img-wrap img{height:auto;max-height:min(280px, calc(var(--box-h, 600px) - 9rem));object-fit:contain;object-position:center}
 
-/* Láminas de la galería: las imágenes no se parten, así que el hueco
-   que queda en una página se reparte arriba y abajo en vez de quedarse
-   todo al pie. La página de apertura no se centra: su título va arriba,
-   como en el glosario. El centrado no altera la medida: estos bloques
-   solo tienen margen inferior, de modo que no hay márgenes que se
-   colapsen de otra manera en un contenedor flexible. */
-.pg--gallery:not(.pg--opens) .pg-box{display:flex;flex-direction:column;justify-content:safe center}
+/* Láminas de la galería: dos imágenes por página (una en pantallas
+   bajas) que se reparten el alto de la caja. Cada imagen crece hasta
+   llenar su mitad, sin deformarse y sin pasar de su resolución: con
+   ancho y alto automáticos, los topes de 100 % la reducen si hace falta
+   pero nunca la amplían por encima de su tamaño real. */
+.pg--gallery .pg-box{display:flex;flex-direction:column;gap:20px}
+.pg--gallery .pg-box > .section-head{flex:0 0 auto;margin:0}
+.pg--gallery .pg-box > .gallery-item{flex:1 1 0;min-height:0;margin:0;display:flex;flex-direction:column}
+.pg--gallery .gallery-img-wrap{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center}
+.pg--gallery .gallery-img-wrap img{width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain}
+.pg--gallery .gallery-zoom{display:none}
+.pg--gallery .gallery-caption{flex:0 0 auto}
 
 /* Botón de volver a la lectura en la barra superior */
 .bar-return{font-weight:600;color:var(--accent)}
@@ -509,6 +513,13 @@ sup.fn:hover{color:var(--accent-light)}
 .pg-s::after{content:'';position:absolute;left:10px;top:3%;bottom:3%;width:1px;
   background:var(--border);opacity:.5;pointer-events:none}
 .pg-cover{padding-bottom:26px}
+/* Portada ilustrada: la imagen va a sangre, como la tapa de un libro, sin
+   los márgenes ni el filete de lomo de las páginas de texto */
+.pg-cover:has(.cover--art){padding:0;overflow:hidden}
+/* …pero conserva el canto de tapa dura (sombra y filete del lomo),
+   ahora por encima de la ilustración */
+.pg-cover:has(.cover--art)::before,
+.pg-cover:has(.cover--art)::after{z-index:2}
 .pg-blank{background:transparent;box-shadow:none}
 
 /* Colofón */
@@ -569,25 +580,30 @@ sup.fn:hover{color:var(--accent-light)}
 .fnp-tag{align-self:flex-start;font-family:var(--font-ui);font-size:.58rem;
   text-transform:uppercase;letter-spacing:1.4px;color:var(--accent);
   border:1px solid var(--note-rule);border-radius:3px;padding:2px 8px;
-  margin-bottom:14px;flex-shrink:0}
-/* La ilustración cede altura antes que empujar el texto fuera de la
-   página: una imagen vertical, a ancho completo, se saldría de la caja. */
-.fnp-fig{margin:0 0 12px;flex:0 1 auto;min-height:0}
+  margin-bottom:10px;flex-shrink:0}
+/* La ilustración, centrada. Su alto lo calcula el paginador para que
+   sea lo más grande posible sin deformarse ni pasar de su resolución
+   (ver composeFullNote); las reglas de aquí son solo el punto de
+   partida para medir. */
+.fnp-fig{margin:0 0 8px;flex:0 0 auto}
 .fnp-fig img{width:100%;height:auto;max-height:min(40vh, 320px, calc(var(--box-h, 600px) * .45));
-  object-fit:contain;object-position:center;display:block;cursor:zoom-in}
+  object-fit:contain;object-position:center;display:block;margin:0 auto;cursor:zoom-in}
 .fnp-cap{font-family:var(--font-ui);font-size:.63rem;line-height:1.45;
   color:var(--text-muted);margin-top:5px}
-.fnp-title{font-family:var(--font-display);font-size:1.45rem;font-weight:600;
-  color:var(--text-primary);text-align:center;margin:6px 0 14px;flex-shrink:0}
+.fnp-title{font-family:var(--font-display);font-size:1.45rem;font-weight:600;line-height:1.2;
+  color:var(--text-primary);text-align:center;margin:2px 0 10px;flex-shrink:0}
 .fnp-title::after{content:'';display:block;width:48px;height:1px;
-  background:var(--accent);opacity:.45;margin:9px auto 0}
+  background:var(--accent);opacity:.45;margin:6px auto 0}
 
-/* Dos columnas, como el impreso; una sola en pantallas estrechas */
+/* Una o dos columnas (lo decide el paginador). El texto corre seguido
+   de una columna a otra: los párrafos pueden partirse entre columnas,
+   con dos líneas como mínimo a cada lado. */
 .fnp-cols{column-count:2;column-gap:20px;column-rule:1px solid var(--note-rule);
   font-family:var(--font-body);flex:1;min-height:0}
+.fnp-cols--1{column-rule:none}
 .fnp-text{font-size:.82rem;line-height:1.56;color:var(--text-primary);
   text-align:justify;hyphens:auto;margin:0 0 .6em;
-  break-inside:avoid-column}
+  orphans:2;widows:2}
 .fnp-text em{color:var(--accent);font-style:italic}
 
 
@@ -733,8 +749,6 @@ sup.fn:hover{color:var(--accent-light)}
 /* La cinta, sin lomo del que colgar, cae del borde superior derecho */
 [data-layout="single"] .ribbon{left:auto;right:18px;transform:none}
 
-/* Nota completa: a una columna cuando la página es estrecha */
-[data-layout="single"][data-orientation="portrait"] .fnp-cols{column-count:1;column-rule:none}
 
 /* ── Dedo: se pasa página deslizando o tocando los bordes ──
    Las flechas sobran y taparían el texto. */
@@ -800,3 +814,75 @@ sup.fn:hover{color:var(--accent-light)}
    grande. El paginador mide esta cabecera tal cual. */
 .fnp--cont .fnp-title{font-size:.86rem;font-weight:600;margin:0 0 10px;color:var(--text-secondary)}
 .fnp--cont .fnp-title::after{display:none}
+
+/* ── Portada ilustrada ──────────────────────────────────────────────
+   La imagen es la portada entera. El marco toma la proporción de la
+   imagen y el mayor tamaño que cabe en la página (unidades de
+   contenedor), así que la imagen se ve entera, sin deformarse ni
+   recortarse. Si la página tiene otra proporción, el hueco lo llena la
+   misma imagen, ampliada y difuminada. */
+.cover--art{position:relative;padding:0;height:100%;min-height:0;overflow:hidden;
+  container-type:size;justify-content:center;align-items:center;border-radius:inherit}
+.cover-art-bg{position:absolute;inset:-30px;background-size:cover;background-position:center;
+  filter:blur(22px) saturate(.9);opacity:.75}
+.cover-art-frame{position:relative;width:min(100cqw, calc(100cqh * var(--art-ratio)));
+  aspect-ratio:var(--art-ratio)}
+.cover-art{display:block;width:100%;height:100%;object-fit:contain}
+/* El botón escala con la ilustración (unidades de contenedor), para
+   caber siempre en el mismo hueco de la imagen, sea cual sea la pantalla */
+.cover--art .go--art{position:absolute;transform:translateX(-50%);margin:0;
+  padding:.45em 1.1em;border:1px solid rgba(60,40,15,.25);border-radius:2em;
+  background:rgba(253,247,234,.88);color:#3a2a14;font-family:var(--font-ui);
+  font-size:clamp(10px, calc(min(100cqw, 100cqh * var(--art-ratio)) * .021), 14px);
+  font-weight:600;letter-spacing:.2px;white-space:nowrap;cursor:pointer;
+  box-shadow:0 3px 12px rgba(60,40,15,.18);backdrop-filter:blur(3px);
+  animation:pulseArt 2.2s ease-in-out infinite}
+.cover--art .go--art:hover{animation-play-state:paused;opacity:1;background:#fff}
+@keyframes pulseArt{0%,100%{opacity:.62}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cover--art .go--art{animation:none}}
+
+/* ── Imagen a doble página ──────────────────────────────────────────
+   Cada página muestra su mitad de un lienzo del ancho de las dos cajas
+   más el hueco del lomo (--spread-gap, lo mide el paginador), de modo
+   que la imagen sigue continua de una caja a otra. */
+.spread-img{position:absolute;inset:0;overflow:hidden;cursor:zoom-in}
+.spread-img-canvas{position:absolute;top:0;bottom:0;width:calc(200% + var(--spread-gap, 70px))}
+.spread-img--left  .spread-img-canvas{left:0}
+.spread-img--right .spread-img-canvas{left:calc(-100% - var(--spread-gap, 70px))}
+/* Imagen entera (contain): no se pierde nada en el lomo; cada caja lleva
+   exactamente su mitad */
+.spread-img--contain .spread-img-canvas{width:200%}
+.spread-img--contain.spread-img--right .spread-img-canvas{left:-100%}
+.spread-img--whole .spread-img-canvas{left:0;width:100%}
+.spread-img img{display:block;width:100%;height:100%;max-width:none;object-position:center}
+/* Móvil en horizontal: la portada queda pequeña y con fondo a los lados;
+   el botón sale al costado de la ilustración en vez de taparla */
+@media(orientation:landscape) and (max-height:500px){
+  .cover--art .go--art{left:calc(100% + 14px)!important;bottom:50%!important;
+    transform:translateY(50%);font-size:12px}
+}
+
+/* ── Sonido ─────────────────────────────────────────────────────────
+   Botón de silencio en la barra y fila de volumen en las opciones */
+.snd-btn svg{width:17px;height:17px;fill:currentColor}
+.snd-btn.off{opacity:.65}
+.ro-vol{gap:10px;padding-top:2px}
+.ro-row--off{opacity:.45}
+.ro-mute{width:28px;height:26px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  background:none;border:1px solid var(--border);border-radius:5px;cursor:pointer;color:var(--text-secondary);
+  transition:all .2s}
+.ro-mute svg{width:16px;height:16px;fill:currentColor}
+.ro-mute:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.ro-mute.on{color:var(--accent);border-color:var(--accent)}
+.ro-mute:disabled{cursor:default}
+.ro-range{flex:1;min-width:0;height:18px;margin:0;background:none;cursor:pointer;-webkit-appearance:none;appearance:none}
+.ro-range:disabled{cursor:default}
+.ro-range::-webkit-slider-runnable-track{height:4px;border-radius:2px;
+  background:linear-gradient(to right,var(--accent) var(--fill),var(--border) var(--fill))}
+.ro-range::-moz-range-track{height:4px;border-radius:2px;background:var(--border)}
+.ro-range::-moz-range-progress{height:4px;border-radius:2px;background:var(--accent)}
+.ro-range::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;
+  background:var(--bg-page);border:2px solid var(--accent);box-shadow:0 1px 3px var(--shadow)}
+.ro-range::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--bg-page);border:2px solid var(--accent)}
+.ro-vol-n{width:18px;text-align:right;font-family:var(--font-ui);font-size:.72rem;font-weight:600;
+  color:var(--text-secondary);font-variant-numeric:tabular-nums}

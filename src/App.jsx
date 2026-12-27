@@ -13,7 +13,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 
 import {
-  bookMeta, cartas, letters, coverPage, backCoverPage,
+  bookMeta, cartas, letters, coverPage, backCoverPage, soundtrack,
   backMatter, glossaryFlat, notesIn, allFootnotes,
 } from './data/books/flaubert-cartas/index';
 
@@ -21,6 +21,7 @@ import { useBook }     from './hooks/useBook';
 import { useBookmark } from './hooks/useBookmark';
 import { useReaderPrefs } from './hooks/useReaderPrefs';
 import { useLayout }      from './hooks/useLayout';
+import { useSoundtrack }  from './hooks/useSoundtrack';
 
 import Header     from './components/Header';
 import Sidebar    from './components/Sidebar';
@@ -35,10 +36,9 @@ import { chrome }     from './data/books/flaubert-cartas/chrome';
 
 const BOOK_SLUG = 'flaubert-cartas';
 
-// El libro aún no trae sonidos (falta /audio/page-turn.mp3). Cuando
-// lleguen, basta con ponerlo a true: el interruptor de «Opciones de
-// lectura» se activa y el paso de página suena si el lector lo quiere.
-const SOUND_READY = false;
+// Sonido al pasar página: el libro aún no lo trae (falta
+// /audio/page-turn.mp3). Cuando llegue, basta con ponerlo a true.
+const PAGE_TURN_SOUND = false;
 
 /** Folio visible de una doble página (el de la izquierda, o el de la derecha) */
 const folioOf = (sp) => sp?.left?.folio || sp?.right?.folio || '';
@@ -127,6 +127,7 @@ export default function App() {
           bookAuthor:  bookMeta.author,
           bookImprint: bookMeta.imprint,
           section:     n ? (total > 1 ? `${S.label} · ${n}/${total}` : S.label) : null,
+          group:       pg.group || null,      // galería: la carta de las imágenes
           folio:       pg.folio,
         };
       };
@@ -145,8 +146,9 @@ export default function App() {
         const right = !solo && pages[i + 1] && pages[i + 1].section === si ? pages[i + 1] : null;
 
         // Cabecera y pie: las cartas usan la declaración general; la
-        // galería y el glosario, la de final de libro.
-        const decl = S.kind === 'letter' ? chrome : (chrome.backMatter || chrome);
+        // galería, la suya (con la carta en la cabecera), y el glosario,
+        // la de final de libro.
+        const decl = S.kind === 'letter' ? chrome : (chrome[S.kind] || chrome.backMatter || chrome);
         // En página única, la página hace de verso o de recto según la
         // paridad de su folio, como si el libro estuviera abierto
         const leftSide = solo && (Number(left.folio) || i + 2) % 2 === 1 ? 'right' : 'left';
@@ -199,7 +201,38 @@ export default function App() {
   }, []);
 
   const { spread, flipping, flipDirection, goTo, jumpTo, next, prev } =
-    useBook(spreads.length, { animate: prefs.animations, sound: prefs.sound && SOUND_READY });
+    useBook(spreads.length, { animate: prefs.animations, sound: prefs.sound && !prefs.muted && PAGE_TURN_SOUND });
+
+  /* ── Música de fondo ── */
+  const music = useSoundtrack(soundtrack, {
+    enabled: prefs.sound, volume: prefs.volume, muted: prefs.muted,
+  });
+  // Cambiar una opción de sonido es un gesto del lector: si con ella el
+  // sonido queda activo, la música arranca ahí mismo (en iPhone tiene que
+  // ser dentro del propio gesto)
+  const setOption = useCallback((key, value) => {
+    setPref(key, value);
+    if (key === 'sound' && value) {
+      setPref('muted', false);
+      music.start({ enabled: true, muted: false });
+    } else if (key === 'muted' && !value) {
+      music.start({ muted: false });
+    } else if (key === 'volume' && prefs.sound && !prefs.muted) {
+      music.start({ volume: value });
+    }
+  }, [setPref, prefs.sound, prefs.muted, music]);
+
+  // Botón de la barra: silenciar / volver a sonar (y, si el sonido estaba
+  // desactivado en las opciones, activarlo)
+  const toggleMute = useCallback(() => {
+    if (!prefs.sound) {
+      setPref('sound', true); setPref('muted', false);
+      music.start({ enabled: true, muted: false });
+      return;
+    }
+    setPref('muted', !prefs.muted);
+    if (prefs.muted) music.start({ muted: false });
+  }, [prefs.sound, prefs.muted, setPref, music]);
 
   /* ── Mantener el sitio al repaginar ──
      Al cambiar el tamaño de letra o de ventana el libro se repagina y la
@@ -304,9 +337,10 @@ export default function App() {
         onOptionsToggle={() => setOptionsOpen((o) => !o)}
         onOptionsClose={() => setOptionsOpen(false)}
         prefs={prefs}
-        onSet={setPref}
+        onSet={setOption}
         onFont={stepFont}
-        soundReady={SOUND_READY}
+        soundReady={Boolean(soundtrack)}
+        onToggleMute={toggleMute}
         onReturn={(current.kind === 'gallery' || current.kind === 'glossary')
           && hasReturn ? handleReturn : null}
       />

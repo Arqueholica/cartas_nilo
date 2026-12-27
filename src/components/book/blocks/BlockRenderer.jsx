@@ -36,6 +36,10 @@
  *   section-head     Título de sección y botón de volver a la lectura
  *   glossary-entry   Una entrada del glosario
  *   gallery-item     Una imagen de la galería, con su pie y su texto
+ *
+ *   IMAGEN GRANDE
+ *   ─────────────
+ *   spread-image     Imagen a doble página: ocupa las dos cajas de texto
  */
 import Paragraph       from './Paragraph';
 import Verse           from './Verse';
@@ -48,6 +52,7 @@ import Gallery         from './Gallery';
 import SectionHead     from './SectionHead';
 import GlossaryEntry   from './GlossaryEntry';
 import GalleryItem     from './GalleryItem';
+import SpreadImage     from './SpreadImage';
 
 // Multimedia — carga diferida (lazy) para no penalizar
 // el tiempo de carga inicial del libro
@@ -191,6 +196,10 @@ export default function BlockRenderer({ block, onNoteClick, onLightbox,
 
     case 'gallery-item':
       return <GalleryItem {...props} onLightbox={onLightbox} />;
+
+    // Imagen a doble página (el paginador la parte en dos mitades)
+    case 'spread-image':
+      return <SpreadImage {...props} onLightbox={onLightbox} />;
 
     // ── Desconocido ────────────────────────────────────────────────────────
     default:

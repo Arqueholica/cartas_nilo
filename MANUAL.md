@@ -89,7 +89,7 @@ en su sitio. Nunca se escribe HTML.
 | `paragraph` | `text`, `dropCap?` | Párrafo de cuerpo. `dropCap` pone capitular. |
 | `verse` | `text`, `translation?` | Cita en verso, con traducción opcional debajo. |
 | `chapter-header` | `title`, `dedication`, `location` | Cabecera de carta. |
-| `section-title` | `text` | Título interior (apertura de una sección). |
+| `section-title` | `text` | Título interior. Las cartas no lo usan: el conversor ya no lo genera (ver §6). |
 | `divider` | `style?` | Separador. `style: 'ornament'` da `❧ ❧ ❧`. |
 | `end-note` | `text` | Línea de cierre («Fin de la Carta VI»). |
 
@@ -119,10 +119,26 @@ ilustración. Conserva su texto en la página y no pasa al panel.
 Admite `images: [...]` para varias y `gallery: true` para ponerlas en fila.
 
 **Nota completa** → ocupa una página entera del corpus, siempre
-desplegada. El título lo pone la propia página, así que la anterior no
-debe llevar un `section-title` con ese mismo texto. Se reconoce por un tinte propio del tema, una etiqueta
-«Nota» y el texto a dos columnas, como en el impreso. El lector pasa
-página y la encuentra abierta; no hay que pulsar nada.
+desplegada. El título lo pone la propia página. Se reconoce por un tinte
+propio del tema y una etiqueta «Nota». El lector pasa página y la
+encuentra abierta; no hay que pulsar nada.
+
+Su composición la calcula el paginador (`composeFullNote`), con una
+norma: **la nota cabe en una página y la imagen es lo más grande
+posible**.
+
+- La imagen nunca se deforma ni pasa de su resolución (como mucho, un
+  píxel de imagen por píxel de pantalla) ni del ancho de la caja, y toma
+  todo el alto que el texto deja libre.
+- **Una columna** si el texto, a todo el ancho, no pasa de 8 líneas;
+  **dos** si es más largo, como en el impreso, porque a todo el ancho la
+  línea sería demasiado larga. En cajas estrechas (móvil en vertical),
+  siempre una.
+- El texto corre seguido de una columna a otra: los párrafos pueden
+  partirse entre columnas, con dos líneas como mínimo a cada lado.
+- Solo si ni con la imagen reducida a su mínimo (el 28 % del alto de la
+  caja, o 110 px) cabe el texto, la nota sigue en la página siguiente.
+  En escritorio y tableta caben todas; en móvil, alguna continúa.
 
 ```js
 { type: 'full-note',
@@ -132,6 +148,36 @@ página y la encuentra abierta; no hay que pulsar nada.
     { type: 'note-paragraph', text: 'Aunque Flaubert describe muy bien…' },
   ] }
 ```
+
+### Imagen a doble página
+
+```js
+{ type: 'spread-image',
+  src:     '/images/c06-doble-acantilado-convento.jpg',
+  caption: 'Vista antigua del acantilado y el convento.',
+  alt:     'Descripción para lectores de pantalla…',
+  fit:     'contain' }   // o 'cover'
+```
+
+Ocupa el espacio de las dos cajas de texto de una doble página. Se
+**ancla** en un punto del texto pero no lo corta: el paginador la deja
+en espera y la coloca en la siguiente doble página libre (la próxima
+página izquierda). El texto sigue llenando la página en curso y continúa
+después de la imagen, sin huecos. Las dos páginas de la imagen cuentan
+y llevan folio.
+
+- `fit: 'contain'` (por defecto): la imagen entera, centrada, sin
+  deformar; cada caja lleva exactamente su mitad y no se pierde nada en
+  el lomo.
+- `fit: 'cover'`: llena las dos cajas recortando lo que sobre; la imagen
+  sigue continua de una caja a otra, «perdiendo» en el lomo el hueco
+  entre las dos cajas, como en un impreso.
+- En página única (móvil, tableta en vertical) ocupa una página entera.
+- Al pulsarla se abre ampliada con su pie. Con el dedo, tocar el borde
+  de la página sigue pasando página.
+
+En este libro está en la Carta VI, anclada tras el verso «Que le Nil
+vagabond…»: en escritorio cae en las páginas 22 y 23.
 
 ### Multimedia
 
@@ -153,12 +199,28 @@ Las especificaciones de producción de cada formato están en
 
 ### Portada, glosario y galería
 
-La **portada** es siempre la primera página y admite composición libre:
+La **portada** es siempre la primera página. Con una ilustración que ya
+lleva el título, el autor y el sello, basta con declararla:
+
+```js
+{ type:    'cover',
+  artwork: '/images/portada-noticias-desde-el-nilo.jpg',
+  alt:     'Noticias desde El Nilo, de Gustave Flaubert…',
+  start:   { x: 58, bottom: 0.9 } }   // dónde va «Comenzar lectura», en %
+```
+
+La ilustración va a sangre, como una tapa dura (conserva el canto del
+lomo), entera y sin deformar. Si la pantalla tiene otra proporción, el
+hueco lo llena la misma imagen, ampliada y difuminada. «Comenzar
+lectura» parpadea sobre la ilustración, en la posición que diga `start`,
+y su tamaño escala con ella; en el móvil girado, donde la portada queda
+pequeña, sale al costado.
+
+También admite composición libre de bloques:
 
 ```js
 { type: 'cover',
   background?: '/images/fondo.jpg',
-  ambientAudio?: '/assets/audio/nilo.mp3',
   blocks: [
     { type: 'cover-ornament', symbol: '❧ ❧ ❧' },
     { type: 'cover-title',   text: 'Noticias desde El Nilo' },
@@ -168,7 +230,8 @@ La **portada** es siempre la primera página y admite composición libre:
   ] }
 ```
 También acepta cualquier bloque multimedia, de modo que una portada puede
-llevar animación o sonido.
+llevar animación. La música no va en la portada: es del libro entero
+(ver «Música»).
 
 El **glosario** y la **galería** no se declaran en las cartas: se
 construyen en `index.js` a partir de `glossary.js` y `album.js` y se
@@ -185,11 +248,17 @@ o una imagen por bloque.
 `origin` es la procedencia («Carta V»). No se llama `ref` porque esa
 palabra está reservada en React.
 
-Al ser un bloque por entrada, el paginador las reparte midiendo lo que
-cabe, igual que el texto de las cartas. Las entradas y las imágenes no
-se parten: si la siguiente no cabe, pasa entera a la página siguiente.
-En la galería, el hueco que eso deja se reparte arriba y abajo de la
-página, como en un libro de láminas, en vez de quedarse todo al pie.
+El **glosario** se reparte midiendo lo que cabe, igual que el texto de
+las cartas. Las entradas no se parten: si la siguiente no cabe, pasa
+entera a la página siguiente.
+
+La **galería** va a **dos imágenes por página** (una en pantallas bajas,
+como el móvil girado) y **cada carta empieza página**: la carta va en la
+cabecera («Carta IV»), no bajo cada imagen. Las dos imágenes se reparten
+el alto de la caja y cada una crece hasta llenar su mitad, sin
+deformarse ni pasar de su resolución. La última página de una carta con
+un número impar de imágenes lleva una sola, más grande. Si dos pies de
+foto largos dejarían poco sitio a las imágenes, cada una va sola.
 
 Pulsar un término del texto lleva a la página del glosario donde está
 **su** entrada —no a la primera del glosario— y la resalta unos
@@ -257,6 +326,16 @@ y no dependa de adivinar.
 
 **Salida de control:** `REVISION_TEXTO.md` lista todas las variantes de
 redacción que el PDF impuso sobre el DOCX, para revisión editorial.
+
+**Lo que el conversor ya no hace:**
+
+- **Subtítulos.** Un título de página del PDF con texto debajo no se
+  convierte en `section-title`: en las cartas no hay subtítulos, y lo que
+  el PDF trae ahí son encabezados de maquetación. Así salía «Croisset» en
+  la Carta V, que era el título de una nota al margen del impreso.
+- **Párrafos partidos en las notas completas.** Un salto de columna del
+  impreso no es un salto de párrafo: si un trozo no acaba en puntuación
+  final y el siguiente empieza en minúscula, se unen.
 
 ### Medidas de las imágenes: `scripts/image_sizes.py`
 
@@ -332,8 +411,9 @@ y a lo alto, y nunca se estira ni se recorta.
 |---|---|---|
 | Nota integrada | el de la caja de texto | el de la caja menos la barra de la nota y el pie |
 | Bloque de imagen | el de la caja | el de la caja |
-| Nota completa | el de la caja | 320 px o el 40 % de la ventana |
-| Galería | el de la caja | 280 px |
+| Nota completa | el de la caja | el que deja libre el texto (lo calcula el paginador), sin pasar de su resolución |
+| Galería | el de la caja | la mitad de la caja (una imagen sola: la caja entera), sin pasar de su resolución |
+| Doble página | las dos cajas | el de la caja |
 
 En CSS se resuelve con `width:100%`, `height:auto`, un techo de altura y
 `object-fit: contain`, que encaja la imagen entera en ese hueco. El alto
@@ -422,7 +502,8 @@ lectura» (`ReadingOptions.jsx`), que reúne:
 | Tamaño de letra | 7 pasos, de −2 a +4 px sobre la base del diseño | la base |
 | Marcador | Automático · Manual | Automático |
 | Animaciones | sí / no | sí, salvo que el sistema pida reducir el movimiento |
-| Sonido | sí / no | no — sale como «Próximamente» |
+| Sonido | sí / no | sí |
+| Volumen | 1 a 10, y silenciar | 3 |
 
 Las preferencias son de la persona, no del libro: valen para todos los
 títulos y se guardan en su navegador (`useReaderPrefs.js`). Cuando haya
@@ -432,10 +513,41 @@ escribir en la nube.
 **Añadir una opción** es añadir una clave en `useReaderPrefs.js` y una
 fila en `ReadingOptions.jsx`.
 
-**Sonido.** El libro ya sabe reproducir un sonido al pasar página, pero
-el archivo nunca se llegó a incluir (`public/audio/page-turn.mp3`).
-Cuando llegue, basta con poner `SOUND_READY = true` en `App.jsx`: el
-interruptor se activa y el paso de página suena si el lector lo quiere.
+**Sonido al pasar página.** El libro ya sabe reproducirlo, pero el
+archivo nunca se llegó a incluir (`public/audio/page-turn.mp3`). Cuando
+llegue, basta con poner `PAGE_TURN_SOUND = true` en `App.jsx`.
+
+### Música
+
+La música de fondo se declara una vez por libro, en su `index.js`:
+
+```js
+export const soundtrack = {
+  src:  '/audio/flauta-intro-y-percusion.mp3',
+  title: 'Flauta · intro y percusión',
+  loop: true,
+};
+```
+
+- **Cuándo suena:** en bucle durante toda la lectura. Ningún navegador
+  deja sonar nada hasta que el lector interactúa, así que arranca con el
+  primer gesto de lectura —«Comenzar lectura», pasar página, tocar el
+  libro, «Continuar»— con un fundido de entrada de algo más de 1,5 s.
+  Tocar la barra superior o las opciones no la arranca: el lector puede
+  estar precisamente quitándola.
+- **Controles:** el altavoz de la barra la silencia y la devuelve con un
+  toque. En «Opciones de lectura»: el interruptor **Sonido** (activa o
+  desactiva la música; desactivada, ni siquiera se descarga), el botón de
+  silencio y el **volumen de 1 a 10**. Por defecto, sonido activado a
+  volumen **3**. Todo se recuerda entre visitas.
+- **Volumen:** la escala es perceptual (ganancia = (v/10)²: cada paso
+  suena igual de mayor). Pasa por Web Audio y no por el volumen del
+  elemento de audio, porque en iPhone y iPad ese no funciona. Los
+  cambios se hacen con fundidos cortos, nunca de golpe.
+- **Pestaña oculta o móvil bloqueado:** la música se pausa y sigue al
+  volver.
+
+El código está en `hooks/useSoundtrack.js`.
 
 ### Marcador de lectura
 
@@ -553,8 +665,10 @@ integrada, una imagen, la cinta— no pasa página. Las flechas se ocultan.
 
 ### Notas completas en pantallas pequeñas
 
-- Una nota que no cabe en una página continúa en la siguiente («Nota ·
-  continúa»), con el título en una línea discreta.
+- Una nota que no cabe en una página ni con la imagen a su mínimo
+  continúa en la siguiente («Nota · continúa»), con el título en una
+  línea discreta. En la primera página, el texto llena la primera
+  columna antes de pasar a la segunda.
 - Si un párrafo no cabe ni solo, se parte por un espacio, dejando al
   menos un par de líneas en la página siguiente.
 - Si la cabecera de la nota (imagen, pie y título) no deja sitio para
@@ -562,8 +676,9 @@ integrada, una imagen, la cinta— no pasa página. Las flechas se ocultan.
 
 ### Cómo se verifica
 
-El libro se recorre entero en seis configuraciones: móvil en vertical y
-en horizontal, Android, tableta en vertical y en horizontal, y escritorio.
+El libro se recorre entero en nueve configuraciones: escritorio a
+1280×800, 1366×768, 1500×940 y 1920×1080; móvil en vertical y en
+horizontal; Android; y tableta en vertical y en horizontal.
 En cada una se comprueba que ninguna página desborda, ni hacia abajo ni
 hacia los lados (columnas de las notas), y se calcula una **huella del
 texto completo** —todo el texto de las cartas y las notas, sin
@@ -581,15 +696,22 @@ es la garantía de que al repaginar no se pierde ni se duplica nada.
   numeración es propia: la del PDF no se arrastra.
 - **El texto manda sobre el bloque.** Antes que dejar un hueco al pie,
   el párrafo se parte, siempre con dos líneas como mínimo a cada lado.
-- **Las imágenes no se deforman ni se recortan nunca.** Se reducen lo
-  necesario para caber en la caja; la norma es la del visor ampliado.
+- **Las imágenes no se deforman ni se recortan nunca**, ni se amplían
+  por encima de su resolución. Se reducen lo necesario para caber en la
+  caja; la norma es la del visor ampliado. La única excepción posible es
+  la doble página con `fit: 'cover'`, que este libro no usa.
+- **Las notas completas caben en una página** siempre que la pantalla lo
+  permite, con la imagen tan grande como deje el texto.
+- **La música suena por defecto, baja (3 de 10)**, desde el primer gesto
+  de lectura, y se silencia con un toque.
 - **Las preferencias de lectura son de la persona**, no del libro, y el
   marcador es automático salvo que el lector elija lo contrario.
 - **Glosario y galería van al final**, en el orden de las cartas, con
   una etiqueta que indica la procedencia de cada entrada. Se paginan
   midiendo, como todo el libro, y no llevan folio: en su pie va el
   nombre de la sección y la página dentro de ella («Glosario · 2/7»),
-  declarado en `chrome.js` (`backMatter`).
+  declarado en `chrome.js`. La galería, además, lleva en la cabecera la
+  carta de sus imágenes (`chrome.gallery`).
 
 ---
 
@@ -604,9 +726,17 @@ es la garantía de que al repaginar no se pierde ni se duplica nada.
   notas están incompletas (3 de las 5 que cita el texto).
 - Un pie de foto del original trae un paréntesis sin cerrar
   —«Alexandre Bida (1823-1895.»—; se ha respetado tal cual.
-- **Notas completas de un solo párrafo en tableta horizontal:** a veces
-  dejan en la página de continuación solo un par de líneas. Se puede
-  afinar reduciendo un poco la imagen de la nota cuando eso evita la
-  página extra.
-- **Sonido:** falta el archivo `public/audio/page-turn.mp3` (ver
-  «Opciones de lectura»).
+- **Sonido al pasar página:** falta el archivo
+  `public/audio/page-turn.mp3` (ver «Opciones de lectura»).
+- **Resolución de la portada y de la doble página.** La maqueta de la
+  portada mide 1024×1536 px y la imagen a doble página, recortado su
+  marco, 1127×975 px. En pantallas de alta densidad (Retina) se ven algo
+  blandas. Para producción conviene entregarlas al menos al doble:
+  2048×3072 la portada y unos 2300 px de ancho la doble página.
+- **Masterización de la música.** «Flauta · intro y percusión» está
+  masterizada muy fuerte (−10,7 LUFS) y sus picos llegan a +0,3 dBFS, es
+  decir, satura. Para la web conviene una versión normalizada a unos
+  −16 LUFS con picos por debajo de −1 dBTP. Con ella, el volumen 3
+  seguiría siendo bajo y los saltos de un paso serían más finos.
+- **El sello de la maqueta dice «Linotipo Ediciones»**; en el resto del
+  libro es «Ediciones Linotipo».

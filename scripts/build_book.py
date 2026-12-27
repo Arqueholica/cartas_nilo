@@ -472,6 +472,16 @@ def pdf_note_page(pdf_name, pno):
     cols.sort(key=lambda c: (0 if c[0] < pw / 2 else 1, c[1]))
     paragraphs = [re.sub(r'^\d+\s*', '', t).strip() for _, _, t in cols]
     paragraphs = [t for t in paragraphs if len(t) > 30]
+    # Un salto de columna del impreso no es un salto de párrafo: si un
+    # trozo no acaba en puntuación final y el siguiente empieza en
+    # minúscula, es la misma frase y se une.
+    merged = []
+    for t in paragraphs:
+        if merged and not re.search(r'[.!?»”)\]…:]\s*$', merged[-1]) and t[:1].islower():
+            merged[-1] = merged[-1].rstrip() + ' ' + t.lstrip()
+        else:
+            merged.append(t)
+    paragraphs = merged
 
     d.close()
     return dict(image=big, caption=caption, paragraphs=paragraphs)
@@ -823,10 +833,11 @@ export const meta{n:02d} = {{
                     A(f"          title: {esc(title)},")
                     A(f"          image: {esc(nd['image'])},")
                     A(f"          caption: {esc(nd.get('caption') or '')} }},")
-            elif pg.get('title') and buckets[gi]:
-                # Si la página no lleva cuerpo es una nota completa y el
-                # título lo pone ella misma: no se duplica aquí.
-                A(f"        {{ type: 'section-title', text: {esc(pg['title'])} }},")
+            # Un título de página CON cuerpo no se emite: en las cartas no hay
+            # subtítulos, y lo que el PDF trae ahí son encabezados de
+            # maquetación (p. ej. «Croisset», título de una nota al margen
+            # del impreso) que en el lector no tienen sentido. Solo las
+            # páginas SIN cuerpo, las notas completas, usan su título.
 
             # Página de NOTA COMPLETA del impreso: título propio, sin cuerpo
             if gi != 0 and pg.get('title') and not buckets[gi]:

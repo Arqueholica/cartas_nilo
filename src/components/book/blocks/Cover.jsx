@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import { parseText } from './parseText';
 import BlockRenderer from './BlockRenderer';
 import { imgDims } from '../imageSizes';
@@ -6,14 +5,13 @@ import { imgDims } from '../imageSizes';
 /**
  * Cover — portada del libro (siempre la primera página, individual)
  *
- * A diferencia de la portada antigua (campos fijos), esta admite una
- * composición libre de bloques: título grande, texto, imagen de fondo,
- * audio que arranca al abrir, animación Lottie, ornamentos… todo
- * combinable según el libro.
- *
- * Dos modos, combinables:
+ * Tres modos:
+ *   · Portada ilustrada: una imagen que es la portada entera (artwork)
  *   · Campos rápidos: series, title, subtitle, author... (portada clásica)
- *   · blocks[]: cualquier bloque del sistema (imagen, audio, lottie, texto)
+ *   · blocks[]: cualquier bloque del sistema (imagen, lottie, texto…)
+ *
+ * La música del libro no se declara aquí: es del libro entero (ver
+ * `soundtrack` en el index.js del libro y useSoundtrack).
  *
  * Uso simple (equivalente a la portada actual):
  * {
@@ -25,11 +23,18 @@ import { imgDims } from '../imageSizes';
  *   author: 'Gustave Flaubert',
  * }
  *
+ * Portada ilustrada (la imagen lleva ya título, autor y sello):
+ * {
+ *   type:    'cover',
+ *   artwork: '/images/portada.jpg',
+ *   alt:     'Noticias desde El Nilo, de Gustave Flaubert…',
+ *   start:   { x: 60, bottom: 3 },   // dónde va «Comenzar lectura», en %
+ * }
+ *
  * Uso enriquecido:
  * {
  *   type:  'cover',
  *   background: '/images/portada-fondo.jpg',   // imagen de fondo opcional
- *   ambientAudio: '/assets/audio/nilo-noche.mp3', // sonido al abrir (opcional)
  *   blocks: [
  *     { type: 'cover-ornament', symbol: '❧ ❧ ❧' },
  *     { type: 'cover-title', text: 'Noticias desde El Nilo' },
@@ -43,33 +48,40 @@ export default function Cover({
   // campos rápidos (portada clásica)
   series, label, number, title, subtitle, dedication, location, author,
   // composición libre
-  blocks, background, ambientAudio,
+  blocks, background,
+  // portada ilustrada
+  artwork, alt, start,
   // acción
   onStart, onLightbox, hideStart,
 }) {
-  const audioRef = useRef(null);
-
-  // Audio ambiental: se prepara pero NO arranca solo (los navegadores
-  // bloquean autoplay con sonido); arranca en el primer gesto del usuario.
-  useEffect(() => {
-    if (!ambientAudio) return;
-    const audio = new Audio(ambientAudio);
-    audio.loop   = true;
-    audio.volume = 0.4;
-    audioRef.current = audio;
-
-    const startOnGesture = () => {
-      audio.play().catch(() => {});
-      window.removeEventListener('pointerdown', startOnGesture);
-    };
-    window.addEventListener('pointerdown', startOnGesture);
-
-    return () => {
-      window.removeEventListener('pointerdown', startOnGesture);
-      audio.pause();
-      audioRef.current = null;
-    };
-  }, [ambientAudio]);
+  // Modo portada ilustrada: la imagen ES la portada (título, autor y
+  // sello van dentro de ella). Se ve entera y sin deformar: si la página
+  // tiene otra proporción, el hueco se rellena con la propia imagen,
+  // ampliada y difuminada, en vez de con franjas. El botón de empezar se
+  // coloca sobre la imagen, en la posición que diga el dato `start`.
+  if (artwork) {
+    const dims = imgDims(artwork);
+    const ratio = dims.width && dims.height ? dims.width / dims.height : 2 / 3;
+    const pos = { x: start?.x ?? 50, bottom: start?.bottom ?? 3 };
+    return (
+      <div className="cover cover--art" style={{ '--art-ratio': ratio }}>
+        <div className="cover-art-bg" style={{ backgroundImage: `url(${artwork})` }} aria-hidden="true" />
+        <div className="cover-art-frame">
+          <img className="cover-art" src={artwork} {...dims} alt={alt || title || ''} />
+          {!hideStart && (
+            <button
+              type="button"
+              className="go go--art"
+              style={{ left: `${pos.x}%`, bottom: `${pos.bottom}%` }}
+              onClick={onStart}
+            >
+              Comenzar lectura →
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const style = background
     ? { backgroundImage: `linear-gradient(var(--cover-overlay, rgba(0,0,0,.15)), var(--cover-overlay, rgba(0,0,0,.15))), url(${background})`,
