@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { parseText } from './parseText';
 import BlockRenderer from './BlockRenderer';
 import { imgDims } from '../imageSizes';
@@ -29,7 +30,12 @@ import { imgDims } from '../imageSizes';
  *   artwork: '/images/portada.jpg',
  *   alt:     'Noticias desde El Nilo, de Gustave Flaubert…',
  *   start:   { x: 60, bottom: 3 },   // dónde va «Comenzar lectura», en %
+ *   bleed:   { top: .06, right: .03, bottom: .01, left: .03 },
  * }
+ *
+ * `bleed` dice cuánto se puede recortar de cada borde de la ilustración
+ * (fracción de su ancho o alto) para que llene la página: hay que dejar
+ * a salvo el título, el autor y el sello. Ver ArtCover.
  *
  * Uso enriquecido:
  * {
@@ -50,37 +56,15 @@ export default function Cover({
   // composición libre
   blocks, background,
   // portada ilustrada
-  artwork, alt, start,
+  artwork, alt, start, bleed,
   // acción
   onStart, onLightbox, hideStart,
 }) {
   // Modo portada ilustrada: la imagen ES la portada (título, autor y
-  // sello van dentro de ella). Se ve entera y sin deformar: si la página
-  // tiene otra proporción, el hueco se rellena con la propia imagen,
-  // ampliada y difuminada, en vez de con franjas. El botón de empezar se
-  // coloca sobre la imagen, en la posición que diga el dato `start`.
+  // sello van dentro de ella). Ver ArtCover.
   if (artwork) {
-    const dims = imgDims(artwork);
-    const ratio = dims.width && dims.height ? dims.width / dims.height : 2 / 3;
-    const pos = { x: start?.x ?? 50, bottom: start?.bottom ?? 3 };
-    return (
-      <div className="cover cover--art" style={{ '--art-ratio': ratio }}>
-        <div className="cover-art-bg" style={{ backgroundImage: `url(${artwork})` }} aria-hidden="true" />
-        <div className="cover-art-frame">
-          <img className="cover-art" src={artwork} {...dims} alt={alt || title || ''} />
-          {!hideStart && (
-            <button
-              type="button"
-              className="go go--art"
-              style={{ left: `${pos.x}%`, bottom: `${pos.bottom}%` }}
-              onClick={onStart}
-            >
-              Comenzar lectura →
-            </button>
-          )}
-        </div>
-      </div>
-    );
+    return <ArtCover artwork={artwork} alt={alt || title || ''} start={start}
+                     bleed={bleed} hideStart={hideStart} onStart={onStart} />;
   }
 
   const style = background
@@ -140,6 +124,120 @@ export default function Cover({
       {author && <div className="au">{author}</div>}
       <div className="o2">— ✦ —</div>
       <div className="go" onClick={onStart}>Comenzar lectura →</div>
+    </div>
+  );
+}
+
+/**
+ * ArtCover — portada ilustrada encajada en el marco de la página
+ *
+ * La página tiene la proporción que le da la pantalla; la ilustración,
+ * la suya. Para que la portada llene el marco como la tapa de un libro,
+ * la ilustración se amplía lo justo para cubrir la página y se recorta lo
+ * que sobre, repartido entre los bordes según lo que cada uno admite
+ * (`bleed`): así el recorte cae siempre en el fondo y nunca en el título,
+ * el autor o el sello. Nunca se deforma.
+ *
+ * Si la pantalla obligara a recortar más de lo que la ilustración admite
+ * (móvil en vertical, portátiles de 1280×800 o 1366×768, tableta en
+ * horizontal), la portada se muestra entera, con el mismo margen medido
+ * en los cuatro lados, como una lámina montada. Para que el margen sea
+ * de verdad igual, la hoja de la portada toma la proporción de la
+ * ilustración más ese margen (`plate`): puede quedar algo más estrecha o
+ * más baja que las páginas de texto, pero nunca con franjas desiguales.
+ *
+ * «Comenzar lectura» se coloca en la franja libre del pie: `start.x` es
+ * su centro, en % del ancho de la ilustración; `start.bottom`, su
+ * distancia al pie de la página, en % del alto de la ilustración.
+ */
+const BLEED = { top: 0.03, right: 0.03, bottom: 0.03, left: 0.03 };
+
+export function fitArtwork(W, H, ratio, bleed = BLEED) {
+  const b = { ...BLEED, ...bleed };
+  if (!W || !H) return null;
+  const pageRatio = W / H;
+  // Recorte necesario para llenar la página (fracción de la ilustración)
+  if (pageRatio >= ratio) {
+    const w = W, h = W / ratio;
+    const need = 1 - H / h;                           // vertical
+    const room = b.top + b.bottom;
+    if (need <= room + 1e-6) {
+      const top = room ? need * (b.top / room) : need / 2;
+      return { mode: 'fill', w, h, left: 0, top: -top * h, crop: need };
+    }
+  } else {
+    const h = H, w = H * ratio;
+    const need = 1 - W / w;                           // horizontal
+    const room = b.left + b.right;
+    if (need <= room + 1e-6) {
+      const left = room ? need * (b.left / room) : need / 2;
+      return { mode: 'fill', w, h, left: -left * w, top: 0, crop: need };
+    }
+  }
+  // Lámina montada: entera, con el mismo margen en los cuatro lados; la
+  // hoja (plate) mide la ilustración más ese margen
+  const m = Math.round(Math.max(10, Math.min(22, Math.min(W, H) * 0.035)));
+  const w = Math.min(W - 2 * m, (H - 2 * m) * ratio);
+  const h = w / ratio;
+  const plate = { w: w + 2 * m, h: h + 2 * m, left: (W - w) / 2 - m, top: (H - h) / 2 - m };
+  return { mode: 'mat', w, h, left: plate.left + m, top: plate.top + m, crop: 0, plate };
+}
+
+function ArtCover({ artwork, alt, start, bleed, hideStart, onStart }) {
+  const dims  = imgDims(artwork);
+  const ratio = dims.width && dims.height ? dims.width / dims.height : 2 / 3;
+  const pos   = { x: start?.x ?? 50, bottom: start?.bottom ?? 3 };
+  const ref   = useRef(null);
+  const [box, setBox] = useState(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const measure = () => setBox({ W: el.clientWidth, H: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const fit = box && fitArtwork(box.W, box.H, ratio, bleed);
+  const frame = fit && { width: fit.w, height: fit.h, left: fit.left, top: fit.top };
+
+  // El botón: en la franja del pie, a la misma distancia del borde
+  // visible de la página en los dos modos
+  // Si la ilustración queda tan pequeña que el botón, a su tamaño mínimo
+  // legible, taparía el autor (móvil en horizontal), sale al costado
+  let btn = null;
+  let beside = false;
+  if (fit) {
+    const visBottom = Math.min(box.H, fit.top + fit.h);
+    const plateRight = fit.plate ? fit.plate.left + fit.plate.w : fit.left + fit.w;
+    beside = fit.w * 0.021 < 10 && box.W - plateRight > 140;
+    btn = beside
+      ? { left: plateRight + 14, bottom: box.H / 2, fontSize: 12 }
+      : { left:   fit.left + fit.w * pos.x / 100,
+          bottom: box.H - visBottom + fit.h * pos.bottom / 100,
+          fontSize: Math.max(10, Math.min(14, fit.w * 0.021)) };
+  }
+
+  return (
+    <div ref={ref} className={`cover cover--art${fit ? ` cover--${fit.mode}` : ''}`}
+         data-crop={fit ? fit.crop.toFixed(3) : undefined}>
+      {fit?.plate && (
+        <div className="cover-plate" aria-hidden="true"
+             style={{ width: fit.plate.w, height: fit.plate.h, left: fit.plate.left, top: fit.plate.top }} />
+      )}
+      {fit && (
+        <div className="cover-art-frame" style={frame}>
+          <img className="cover-art" src={artwork} {...dims} alt={alt} />
+        </div>
+      )}
+      {fit && !hideStart && (
+        <button type="button" className={`go go--art${beside ? ' go--beside' : ''}`} style={btn}
+                onClick={onStart}>
+          Comenzar lectura →
+        </button>
+      )}
     </div>
   );
 }

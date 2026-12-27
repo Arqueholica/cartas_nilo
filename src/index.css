@@ -229,6 +229,12 @@ sup.fn:hover{color:var(--accent-light)}
 .lb img{max-width:92vw;max-height:78vh;object-fit:contain;border-radius:4px;box-shadow:0 8px 40px rgba(0,0,0,.5);transform:scale(.92);transition:transform .4s cubic-bezier(.4,0,.2,1)}
 .lb.open img{transform:scale(1)}
 .lb-cap{color:rgba(255,255,255,.72);font-family:var(--font-ui);font-size:.8rem;text-align:center;margin-top:12px;max-width:600px}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,255,255,.2);cursor:pointer;opacity:.75;transition:opacity .2s,background .2s}
+.lb-nav:hover{opacity:1;background:rgba(255,255,255,.18)}
+.lb-nav--p{left:16px}.lb-nav--n{right:16px}
+.lb-count{display:block;font-size:.7rem;letter-spacing:.12em;opacity:.7;margin-bottom:4px}
 .lb-x{position:absolute;top:14px;right:18px;color:#fff;background:none;border:none;font-size:27px;cursor:pointer;opacity:.6;transition:opacity .2s}.lb-x:hover{opacity:1}
 @media(max-width:960px){:root{--font-size-base:14.5px}}
 @media(max-width:600px){:root{--font-size-base:14px;--notes-w:100vw;--nav-w:85vw}.pg{padding:var(--band-space) 16px}.pg-band{left:16px;right:16px}.hdr h1{font-size:1.6rem}:root{--bar-h:38px}.bar{padding:3px 8px}.btn{font-size:10px;height:24px;padding:2px 6px}.nav{width:30px;height:30px;bottom:12px;top:auto;transform:none}.nav:hover{transform:scale(1.05)}.nav-p{left:10px}.nav-n{right:10px}}
@@ -396,6 +402,16 @@ sup.fn:hover{color:var(--accent-light)}
 .pg--gallery .gallery-img-wrap img{width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain}
 .pg--gallery .gallery-zoom{display:none}
 .pg--gallery .gallery-caption{flex:0 0 auto}
+/* Imagen sola en su página: el pie va pegado a la imagen y el conjunto,
+   centrado en la caja (no la imagen arriba y el pie abajo del todo) */
+.pg--gallery .pg-box > .gallery-item:only-child{flex:0 1 auto;margin:auto 0}
+.pg--gallery .pg-box > .gallery-item:only-child .gallery-img-wrap{flex:0 1 auto}
+.pg--gallery .pg-box > .gallery-item:only-child .gallery-img-wrap img{
+  max-height:calc(var(--box-h, 600px) - var(--cap-h, 60px) - 8px)}
+/* La carta, encima de la primera imagen de cada serie */
+.gallery-group{flex:0 0 auto;font-family:var(--font-display);font-size:1.02rem;font-weight:600;
+  color:var(--accent);letter-spacing:.04em;margin:0 0 8px;display:flex;align-items:center;gap:10px}
+.gallery-group::after{content:'';flex:1 1 auto;height:1px;background:var(--accent);opacity:.28}
 
 /* Botón de volver a la lectura en la barra superior */
 .bar-return{font-weight:600;color:var(--accent)}
@@ -632,9 +648,8 @@ sup.fn:hover{color:var(--accent-light)}
    tamaño de letra, modo del marcador, animaciones y sonido.
    ══════════════════════════════════════════════════════════════ */
 .ro-anchor{position:relative}
-.ro-trigger{gap:0;padding:2px 9px;font-family:var(--font-display);letter-spacing:0;line-height:1}
-.ro-trigger-a{font-size:14px;font-weight:600}
-.ro-trigger-b{font-size:11px;font-weight:600}
+.ro-trigger{gap:0;padding:2px 8px;line-height:1}
+.ro-trigger svg{display:block}
 
 .ro-panel{position:absolute;top:calc(100% + 10px);right:0;z-index:260;width:300px;
   background:var(--bg-page);color:var(--text-primary);
@@ -816,51 +831,82 @@ sup.fn:hover{color:var(--accent-light)}
 .fnp--cont .fnp-title::after{display:none}
 
 /* ── Portada ilustrada ──────────────────────────────────────────────
-   La imagen es la portada entera. El marco toma la proporción de la
-   imagen y el mayor tamaño que cabe en la página (unidades de
-   contenedor), así que la imagen se ve entera, sin deformarse ni
-   recortarse. Si la página tiene otra proporción, el hueco lo llena la
-   misma imagen, ampliada y difuminada. */
+   La ilustración llena el marco de la página, como una tapa, con el
+   recorte mínimo y solo donde la ilustración lo admite; si no se puede,
+   va entera con un margen igual alrededor (ver ArtCover en Cover.jsx).
+   El marco tiene siempre la proporción de la imagen: nunca se deforma. */
 .cover--art{position:relative;padding:0;height:100%;min-height:0;overflow:hidden;
-  container-type:size;justify-content:center;align-items:center;border-radius:inherit}
-.cover-art-bg{position:absolute;inset:-30px;background-size:cover;background-position:center;
-  filter:blur(22px) saturate(.9);opacity:.75}
-.cover-art-frame{position:relative;width:min(100cqw, calc(100cqh * var(--art-ratio)));
-  aspect-ratio:var(--art-ratio)}
-.cover-art{display:block;width:100%;height:100%;object-fit:contain}
-/* El botón escala con la ilustración (unidades de contenedor), para
-   caber siempre en el mismo hueco de la imagen, sea cual sea la pantalla */
+  border-radius:inherit;background:var(--bg-page)}
+.cover-art-frame{position:absolute}
+.cover-art{display:block;width:100%;height:100%;max-width:none;object-fit:cover}
+/* Lámina montada (cuando llenar la página exigiría recortar demasiado):
+   la hoja de la portada se ajusta a la ilustración más un margen igual
+   en los cuatro lados. La página deja de pintarse y la hoja (plate)
+   hereda su papel, su sombra y su canto. */
+.pg-cover:has(.cover--mat){background:transparent;box-shadow:none;overflow:visible}
+.pg-cover:has(.cover--mat)::before,.pg-cover:has(.cover--mat)::after{display:none}
+.cover--mat{background:transparent;overflow:visible}
+.cover-plate{position:absolute;border-radius:8px;background:var(--bg-page);
+  box-shadow:0 10px 36px var(--shadow-deep),0 2px 8px var(--shadow)}
+.cover-plate::before{content:'';position:absolute;left:0;top:0;bottom:0;width:10px;border-radius:8px 0 0 8px;
+  background:linear-gradient(to right,var(--spine-shadow),transparent);opacity:.28}
+.cover-plate::after{content:'';position:absolute;left:10px;top:3%;bottom:3%;width:1px;background:var(--border);opacity:.5}
+.cover--mat .cover-art-frame{box-shadow:0 0 0 1px rgba(60,40,15,.10)}
+/* El botón escala con la ilustración (lo calcula ArtCover) */
 .cover--art .go--art{position:absolute;transform:translateX(-50%);margin:0;
   padding:.45em 1.1em;border:1px solid rgba(60,40,15,.25);border-radius:2em;
   background:rgba(253,247,234,.88);color:#3a2a14;font-family:var(--font-ui);
-  font-size:clamp(10px, calc(min(100cqw, 100cqh * var(--art-ratio)) * .021), 14px);
   font-weight:600;letter-spacing:.2px;white-space:nowrap;cursor:pointer;
   box-shadow:0 3px 12px rgba(60,40,15,.18);backdrop-filter:blur(3px);
   animation:pulseArt 2.2s ease-in-out infinite}
 .cover--art .go--art:hover{animation-play-state:paused;opacity:1;background:#fff}
+.cover--art .go--beside{transform:translateY(50%)}
 @keyframes pulseArt{0%,100%{opacity:.62}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.cover--art .go--art{animation:none}}
 
-/* ── Imagen a doble página ──────────────────────────────────────────
-   Cada página muestra su mitad de un lienzo del ancho de las dos cajas
-   más el hueco del lomo (--spread-gap, lo mide el paginador), de modo
-   que la imagen sigue continua de una caja a otra. */
-.spread-img{position:absolute;inset:0;overflow:hidden;cursor:zoom-in}
-.spread-img-canvas{position:absolute;top:0;bottom:0;width:calc(200% + var(--spread-gap, 70px))}
-.spread-img--left  .spread-img-canvas{left:0}
-.spread-img--right .spread-img-canvas{left:calc(-100% - var(--spread-gap, 70px))}
-/* Imagen entera (contain): no se pierde nada en el lomo; cada caja lleva
-   exactamente su mitad */
-.spread-img--contain .spread-img-canvas{width:200%}
-.spread-img--contain.spread-img--right .spread-img-canvas{left:-100%}
-.spread-img--whole .spread-img-canvas{left:0;width:100%}
-.spread-img img{display:block;width:100%;height:100%;max-width:none;object-position:center}
-/* Móvil en horizontal: la portada queda pequeña y con fondo a los lados;
-   el botón sale al costado de la ilustración en vez de taparla */
-@media(orientation:landscape) and (max-height:500px){
-  .cover--art .go--art{left:calc(100% + 14px)!important;bottom:50%!important;
-    transform:translateY(50%);font-size:12px}
-}
+/* ── Imagen y carrusel a doble página ───────────────────────────────
+   En doble página, un solo lienzo va del borde izquierdo de la caja par
+   al borde derecho de la impar, por encima del lomo (que se oculta), de
+   modo que la imagen se ve sin interrupción. En página única ocupa la
+   caja. Ver SpreadArt.jsx. */
+.codex--art .spine{display:none}
+/* La cinta del marcador se queda en el margen de cabeza: no tapa la imagen */
+.codex--art .ribbon{height:calc(var(--band-space) - 4px)}
+.spread--art .pg-l::after,.spread--art .pg-r::before{opacity:.05}
+.art-overlay-anchor{position:absolute;inset:0;pointer-events:none;z-index:5}
+.art{position:absolute;pointer-events:auto}
+.art--whole{inset:0}
+.art-stage{position:absolute;inset:0;overflow:hidden;cursor:zoom-in}
+.art-stage img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;
+  object-position:center;opacity:0;user-select:none;-webkit-user-drag:none}
+.art-stage img.is-on{opacity:1}
+.art-stage--fade img{transition:opacity .7s ease}
+/* Flechas del carrusel: en los márgenes exteriores (doble página) o en
+   los bordes de la caja (página única) */
+.art-nav{position:absolute;top:50%;width:30px;height:30px;border-radius:50%;z-index:2;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  border:1px solid var(--border);background:var(--bg-page);color:var(--text-secondary);
+  box-shadow:0 1px 6px rgba(60,40,15,.14);opacity:.82;transition:opacity .2s,color .2s,transform .2s}
+.art-nav--p{transform:translate(-50%,-50%)}
+.art-nav--n{transform:translate(50%,-50%)}
+.art-nav:hover,.art-nav:focus-visible{opacity:1;color:var(--accent)}
+.art--whole .art-nav--p{left:21px}
+/* En el margen exterior: solo el galón, sin disco, a toda la altura útil
+   del margen (más fácil de acertar) */
+.art-nav--margin{width:var(--m,30px);height:72px;border-radius:6px;border:none;background:transparent;
+  box-shadow:none;opacity:.7}
+.art-nav--margin:hover,.art-nav--margin:focus-visible{background:rgba(120,90,40,.08);opacity:1}
+.art-nav--margin svg{width:18px;height:18px}
+.art--whole .art-nav--n{right:21px}
+/* Puntos: qué foto se ve; en doble página, en el pie, sobre el lomo */
+.art-dots{position:absolute;left:50%;bottom:8px;transform:translate(-50%,50%);display:flex;gap:7px;z-index:2}
+.art--span .art-dots{transform:translate(-50%,50%)}
+.art-dots button{width:7px;height:7px;padding:0;border-radius:50%;border:1px solid var(--accent);
+  background:transparent;opacity:.55;cursor:pointer;transition:background .3s,opacity .3s}
+.art-dots button.is-on{background:var(--accent);opacity:.9}
+.art--whole .art-dots{bottom:10px;padding:5px 8px;border-radius:10px;background:var(--bg-page);
+  box-shadow:0 1px 5px rgba(60,40,15,.12)}
+@media(pointer:coarse){.art-dots button{width:9px;height:9px}}
 
 /* ── Sonido ─────────────────────────────────────────────────────────
    Botón de silencio en la barra y fila de volumen en las opciones */

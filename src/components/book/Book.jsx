@@ -6,8 +6,9 @@
  *   · el lightbox de imágenes
  *   · la apertura del panel de notas al margen
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Spread    from './Spread';
+import { artOf } from './blocks/SpreadArt';
 
 /** Fracción del ancho de la página que funciona como borde táctil */
 const EDGE = 0.25;
@@ -19,7 +20,18 @@ export default function Book({ spreads, spread, flipping, flipDirection,
                                 ribbon, ribbonHere, onRibbonClick }) {
   const [lb, setLb] = useState({ open: false, src: '', caption: '' });
 
-  const openLightbox  = (src, caption) => setLb({ open: true, src, caption });
+  // `set`: en un carrusel, todas sus fotos y la que se ha pulsado, para
+  // poder recorrerlas también a pantalla completa
+  const openLightbox  = (src, caption, set) =>
+    setLb({ open: true, src, caption, items: set?.items, index: set?.index });
+
+  // Avisa a quien lo necesite (el carrusel se para mientras tanto)
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('linotipo:lightbox', { detail: { open: lb.open } }));
+  }, [lb.open]);
+
+  // Doble página con imagen: sin lomo, para que se vea sin interrupción
+  const artView = Boolean(artOf(spreads[spread]));
 
   // Una sola página a la vista: portada, colofón o página sola
   const oneUp = Boolean(spreads[spread]?.single || spreads[spread]?.solo);
@@ -33,7 +45,7 @@ export default function Book({ spreads, spread, flipping, flipDirection,
   const onTap = (e) => {
     if (document.documentElement.dataset.pointer !== 'coarse') return;
     if (e.target.closest('a, button, input, sup, [role="button"], .inl, .ribbon, .ht-link, .fnp-fig, .gallery-img-wrap')) return;
-    if (e.target.closest('img') && !e.target.closest('.spread-img')) return;
+    if (e.target.closest('img') && !e.target.closest('.art')) return;
     if (String(window.getSelection?.() || '').length) return;
     const r = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
@@ -57,7 +69,8 @@ export default function Book({ spreads, spread, flipping, flipDirection,
       </button>
 
       {/* Libro */}
-      <div className={`codex${oneUp ? ' codex--single' : ''}`} id="codex" onClick={onTap}>
+      <div className={`codex${oneUp ? ' codex--single' : ''}${artView ? ' codex--art' : ''}`}
+           id="codex" onClick={onTap}>
         {!oneUp && <div className="spine" />}
 
         {/* Capa de flip animado */}

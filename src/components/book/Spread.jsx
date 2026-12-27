@@ -9,6 +9,7 @@
  *     sin lomo
  */
 import Page from './Page';
+import { SpreadArtOverlay, artOf } from './blocks/SpreadArt';
 
 export default function Spread({ data, active, onNoteClick, onLightbox, onStart,
                                  onTermClick, glossaryTerms, activeTerm, onReturn }) {
@@ -29,6 +30,19 @@ export default function Spread({ data, active, onNoteClick, onLightbox, onStart,
     return (
       <div className="spread spread--single spread--solo active">
         <Page side="solo" data={data.left} {...shared} />
+      </div>
+    );
+  }
+
+  // Imagen o carrusel a doble página: las dos páginas conservan cabecera
+  // y pie, y la imagen se dibuja una sola vez por encima de las dos cajas
+  const art = artOf(data);
+  if (art) {
+    return (
+      <div className="spread spread--art active">
+        <Page side="left"  data={{ ...data.left,  blocks: [] }} {...shared} />
+        <Page side="right" data={{ ...data.right, blocks: [] }} {...shared} />
+        <SpreadArtOverlay key={art.artKey} block={art} onLightbox={onLightbox} />
       </div>
     );
   }

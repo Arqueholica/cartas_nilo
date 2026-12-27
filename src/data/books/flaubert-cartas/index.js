@@ -92,6 +92,10 @@ export const coverPage = {
   // «Comenzar lectura»: en la franja libre del pie, entre «Flaubert» y el
   // sello (posición en % de la ilustración)
   start:   { x: 58, bottom: 0.9 },
+  // Cuánto se puede recortar de cada borde para que la ilustración llene
+  // la página: arriba solo hay río y dunas; a los lados y abajo están el
+  // título, el autor y el sello, así que ahí casi nada
+  bleed:   { top: 0.06, right: 0.025, bottom: 0.008, left: 0.035 },
 };
 
 /* ─────────── Música ───────────
@@ -121,7 +125,7 @@ export const backCoverPage = {
  * lleva su procedencia en `origin`.
  */
 export const galleryItems = album.sections.flatMap((s) =>
-  s.items.map((i) => ({ ...i, origin: s.carta })));
+  s.items.map((i, k) => ({ ...i, origin: s.carta, ...(k === 0 && { groupStart: true }) })));
 
 export const glossaryFlat = glossary.sections.flatMap((s) =>
   s.entries.map((e) => ({ ...e, origin: s.carta })));

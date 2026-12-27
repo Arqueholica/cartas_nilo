@@ -40,6 +40,7 @@
  *   IMAGEN GRANDE
  *   ─────────────
  *   spread-image     Imagen a doble página: ocupa las dos cajas de texto
+ *   spread-carousel  Carrusel de imágenes a doble página (mismas reglas)
  */
 import Paragraph       from './Paragraph';
 import Verse           from './Verse';
@@ -52,7 +53,7 @@ import Gallery         from './Gallery';
 import SectionHead     from './SectionHead';
 import GlossaryEntry   from './GlossaryEntry';
 import GalleryItem     from './GalleryItem';
-import SpreadImage     from './SpreadImage';
+import SpreadArt       from './SpreadArt';
 
 // Multimedia — carga diferida (lazy) para no penalizar
 // el tiempo de carga inicial del libro
@@ -198,8 +199,12 @@ export default function BlockRenderer({ block, onNoteClick, onLightbox,
       return <GalleryItem {...props} onLightbox={onLightbox} />;
 
     // Imagen a doble página (el paginador la parte en dos mitades)
+    // En doble página las dibuja Spread (SpreadArtOverlay), por encima
+    // del lomo; aquí solo llegan en página única
     case 'spread-image':
-      return <SpreadImage {...props} onLightbox={onLightbox} />;
+    case 'spread-carousel':
+      return block.part === 'left' || block.part === 'right'
+        ? null : <SpreadArt block={block} onLightbox={onLightbox} />;
 
     // ── Desconocido ────────────────────────────────────────────────────────
     default:

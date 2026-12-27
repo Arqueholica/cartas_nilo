@@ -329,6 +329,22 @@ const imageSizes = {
     1024,
     659
   ],
+  "/images/c08-carrusel-1-file-desde-bigeh.jpg": [
+    1290,
+    920
+  ],
+  "/images/c08-carrusel-2-pilono-bajorrelieves.jpg": [
+    810,
+    1225
+  ],
+  "/images/c08-carrusel-3-proscinema.jpg": [
+    928,
+    694
+  ],
+  "/images/c08-carrusel-4-demotica.jpg": [
+    1404,
+    960
+  ],
   "/images/c08-nota-01.jpg": [
     3840,
     1225

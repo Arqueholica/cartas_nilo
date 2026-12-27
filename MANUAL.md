@@ -149,7 +149,7 @@ posible**.
   ] }
 ```
 
-### Imagen a doble página
+### Imagen y carrusel a doble página
 
 ```js
 { type: 'spread-image',
@@ -157,27 +157,53 @@ posible**.
   caption: 'Vista antigua del acantilado y el convento.',
   alt:     'Descripción para lectores de pantalla…',
   fit:     'contain' }   // o 'cover'
+
+{ type: 'spread-carousel',
+  id:       'c08-file',          // para recordar en qué foto se quedó
+  interval: 3000,                // ms por foto en automático
+  items: [
+    { src: '/images/c08-carrusel-1-file-desde-bigeh.jpg', caption: '…', alt: '…' },
+    …
+  ] }
 ```
 
-Ocupa el espacio de las dos cajas de texto de una doble página. Se
-**ancla** en un punto del texto pero no lo corta: el paginador la deja
-en espera y la coloca en la siguiente doble página libre (la próxima
-página izquierda). El texto sigue llenando la página en curso y continúa
-después de la imagen, sin huecos. Las dos páginas de la imagen cuentan
-y llevan folio.
+Los dos ocupan el espacio de las dos cajas de texto de una doble página
+y siguen las mismas reglas visuales (`SpreadArt.jsx`). Se **anclan** en
+un punto del texto pero no lo cortan: el paginador los deja en espera y
+los coloca en la siguiente doble página libre (la próxima página
+izquierda). El texto sigue llenando la página en curso y continúa
+después, sin huecos. Puestos al final de una carta, van en la doble
+página que sigue a su última página, antes de la carta siguiente. Las
+dos páginas cuentan y llevan folio.
 
+- **Sin lomo.** La imagen se dibuja una sola vez, en un lienzo que va
+  del borde izquierdo de la caja par al borde derecho de la impar,
+  **por encima del lomo**, que se oculta mientras la doble página está a
+  la vista. La cinta del marcador se queda en el margen de cabeza.
 - `fit: 'contain'` (por defecto): la imagen entera, centrada, sin
-  deformar; cada caja lleva exactamente su mitad y no se pierde nada en
-  el lomo.
-- `fit: 'cover'`: llena las dos cajas recortando lo que sobre; la imagen
-  sigue continua de una caja a otra, «perdiendo» en el lomo el hueco
-  entre las dos cajas, como en un impreso.
-- En página única (móvil, tableta en vertical) ocupa una página entera.
-- Al pulsarla se abre ampliada con su pie. Con el dedo, tocar el borde
-  de la página sigue pasando página.
+  deformar ni ampliar por encima de lo que cabe; lo que sobra es del
+  color de la página.
+- `fit: 'cover'`: llena el lienzo recortando lo que sobre.
+- **Pantalla completa.** Al pulsar la imagen se amplía, como en la
+  galería, con su pie; en un carrusel, con flechas (y ← →) para recorrer
+  todas sus fotos. Con el dedo, tocar el cuarto exterior del libro sigue
+  pasando página.
+- En página única (móvil, tableta en vertical) ocupa la caja de una
+  página.
 
-En este libro está en la Carta VI, anclada tras el verso «Que le Nil
-vagabond…»: en escritorio cae en las páginas 22 y 23.
+**Carrusel.** Las fotos pasan solas cada `interval` ms (3 s) con un
+fundido, si la opción «Carrusel automático» está activada. Flechas en
+los **márgenes exteriores** de la doble página (en página única, en los
+bordes de la caja) y puntos en el pie, sobre el lomo, que dicen qué foto
+se ve y permiten saltar a cualquiera. En cuanto el lector pulsa una
+flecha o un punto, el paso automático **se detiene en esa doble
+página**; al volver a ella más tarde, arranca otra vez, en la foto en
+que se quedó. Mientras una foto está a pantalla completa, tampoco pasa.
+
+En este libro: la imagen fija está en la Carta VI, anclada tras el
+verso «Que le Nil vagabond…» (en escritorio, páginas 22 y 23); el
+carrusel de File, al final de la Carta VIII (cuatro fotos, de la vista
+general al detalle).
 
 ### Multimedia
 
@@ -206,15 +232,34 @@ lleva el título, el autor y el sello, basta con declararla:
 { type:    'cover',
   artwork: '/images/portada-noticias-desde-el-nilo.jpg',
   alt:     'Noticias desde El Nilo, de Gustave Flaubert…',
-  start:   { x: 58, bottom: 0.9 } }   // dónde va «Comenzar lectura», en %
+  start:   { x: 58, bottom: 0.9 },   // dónde va «Comenzar lectura», en %
+  bleed:   { top: 0.06, right: 0.025, bottom: 0.008, left: 0.035 } }
 ```
 
-La ilustración va a sangre, como una tapa dura (conserva el canto del
-lomo), entera y sin deformar. Si la pantalla tiene otra proporción, el
-hueco lo llena la misma imagen, ampliada y difuminada. «Comenzar
-lectura» parpadea sobre la ilustración, en la posición que diga `start`,
-y su tamaño escala con ella; en el móvil girado, donde la portada queda
-pequeña, sale al costado.
+La portada queda **encajada en el marco de la página**, nunca deformada
+(`ArtCover` en `Cover.jsx`):
+
+- **A sangre, con el recorte mínimo.** La ilustración se amplía lo justo
+  para llenar la página y se recorta lo que sobra, repartido entre los
+  bordes según lo que cada uno admite (`bleed`, fracción del ancho o del
+  alto). Así el recorte cae en el fondo y nunca en el título, el autor o
+  el sello. Conserva el canto de tapa dura.
+- **Lámina montada**, si llenar la página exigiría recortar más de lo
+  que `bleed` admite (móvil en vertical; portátiles de 1280×800 o
+  1366×768 y tableta en horizontal, donde la página es casi cuadrada):
+  la ilustración entera, con el **mismo margen en los cuatro lados**.
+  Para que el margen sea de verdad igual, la hoja de la portada toma la
+  proporción de la ilustración más ese margen, y puede quedar algo más
+  estrecha o más baja que las páginas de texto.
+
+«Comenzar lectura» parpadea en la franja libre del pie, en la posición
+que diga `start`, y su tamaño escala con la ilustración; si esta queda
+tan pequeña que el botón taparía el autor (móvil girado), sale al
+costado.
+
+Con una ilustración que traiga **fondo de sobra** alrededor del título y
+el autor (una «zona de seguridad»), basta con subir los valores de
+`bleed` para que llene la página en todas las pantallas.
 
 También admite composición libre de bloques:
 
@@ -243,7 +288,7 @@ o una imagen por bloque.
 |---|---|---|
 | `section-head` | `kind`, `title` | Apertura de la sección: su título. |
 | `glossary-entry` | `term`, `definition`, `origin?` | Una entrada del glosario. |
-| `gallery-item` | `image`, `caption?`, `text?`, `origin?` | Una imagen de la galería con su pie y su texto. |
+| `gallery-item` | `image`, `caption?`, `text?`, `origin?`, `groupStart?` | Una imagen de la galería con su pie y su texto. `groupStart` marca la primera de cada carta (lo pone `index.js`). |
 
 `origin` es la procedencia («Carta V»). No se llama `ref` porque esa
 palabra está reservada en React.
@@ -253,11 +298,15 @@ las cartas. Las entradas no se parten: si la siguiente no cabe, pasa
 entera a la página siguiente.
 
 La **galería** va a **dos imágenes por página** (una en pantallas bajas,
-como el móvil girado) y **cada carta empieza página**: la carta va en la
-cabecera («Carta IV»), no bajo cada imagen. Las dos imágenes se reparten
+como el móvil girado) y **cada carta empieza página**. La carta va en
+la cabecera, siempre en el **lado exterior** (a la izquierda en la
+página par, a la derecha en la impar), y además **encima de la primera
+imagen de cada serie**, con un filete, para que se vea dónde empieza
+cada carta. Las dos imágenes se reparten
 el alto de la caja y cada una crece hasta llenar su mitad, sin
 deformarse ni pasar de su resolución. La última página de una carta con
-un número impar de imágenes lleva una sola, más grande. Si dos pies de
+un número impar de imágenes lleva una sola, más grande, con su pie
+pegado debajo y el conjunto centrado en la caja. Si dos pies de
 foto largos dejarían poco sitio a las imágenes, cada una va sola.
 
 Pulsar un término del texto lleva a la página del glosario donde está
@@ -413,7 +462,8 @@ y a lo alto, y nunca se estira ni se recorta.
 | Bloque de imagen | el de la caja | el de la caja |
 | Nota completa | el de la caja | el que deja libre el texto (lo calcula el paginador), sin pasar de su resolución |
 | Galería | el de la caja | la mitad de la caja (una imagen sola: la caja entera), sin pasar de su resolución |
-| Doble página | las dos cajas | el de la caja |
+| Doble página (imagen o carrusel) | las dos cajas y el lomo entre ellas | el de la caja |
+| Portada ilustrada | la página entera (recorte mínimo) o la ilustración entera con margen igual | — |
 
 En CSS se resuelve con `width:100%`, `height:auto`, un techo de altura y
 `object-fit: contain`, que encaja la imagen entera en ese hueco. El alto
@@ -493,7 +543,8 @@ cualquier otra página**: lo que cambia es que van solas. Se declaran con `singl
 
 ### Opciones de lectura
 
-El botón **Aa** de la barra superior abre el panel «Opciones de
+El botón de **ajustes** de la barra superior (tres deslizadores, el
+icono habitual de ajustes, junto al altavoz) abre el panel «Opciones de
 lectura» (`ReadingOptions.jsx`), que reúne:
 
 | Opción | Valores | Por defecto |
@@ -502,6 +553,7 @@ lectura» (`ReadingOptions.jsx`), que reúne:
 | Tamaño de letra | 7 pasos, de −2 a +4 px sobre la base del diseño | la base |
 | Marcador | Automático · Manual | Automático |
 | Animaciones | sí / no | sí, salvo que el sistema pida reducir el movimiento |
+| Carrusel automático | sí / no | sí, salvo que el sistema pida reducir el movimiento |
 | Sonido | sí / no | sí |
 | Volumen | 1 a 10, y silenciar | 3 |
 
@@ -685,6 +737,13 @@ texto completo** —todo el texto de las cartas y las notas, sin
 espacios—. La huella tiene que ser idéntica en todas las configuraciones:
 es la garantía de que al repaginar no se pierde ni se duplica nada.
 
+Además se comprueban en cada una la portada (modo, recorte y que el
+botón no tape el autor), las dobles páginas (sin lomo, folios, pantalla
+completa) y el carrusel: que pasa solo cada 3 s, que una flecha lo
+detiene, que al volver arranca de nuevo, que con la opción desactivada
+no pasa y que la pantalla completa recorre sus fotos sin pasar página
+por detrás.
+
 ---
 
 ## 9. Decisiones vigentes
@@ -699,7 +758,12 @@ es la garantía de que al repaginar no se pierde ni se duplica nada.
 - **Las imágenes no se deforman ni se recortan nunca**, ni se amplían
   por encima de su resolución. Se reducen lo necesario para caber en la
   caja; la norma es la del visor ampliado. La única excepción posible es
-  la doble página con `fit: 'cover'`, que este libro no usa.
+  la doble página con `fit: 'cover'`, que este libro no usa, y el
+  recorte mínimo de la portada ilustrada, limitado a su fondo (`bleed`).
+- **Las imágenes a doble página ignoran el lomo**: se ven continuas, sin
+  interrupción, y se amplían a pantalla completa al pulsarlas.
+- **Los carruseles pasan solos** (3 s por foto) salvo que el lector lo
+  desactive; pulsar una flecha los detiene en esa doble página.
 - **Las notas completas caben en una página** siempre que la pantalla lo
   permite, con la imagen tan grande como deje el texto.
 - **La música suena por defecto, baja (3 de 10)**, desde el primer gesto
@@ -728,11 +792,20 @@ es la garantía de que al repaginar no se pierde ni se duplica nada.
   —«Alexandre Bida (1823-1895.»—; se ha respetado tal cual.
 - **Sonido al pasar página:** falta el archivo
   `public/audio/page-turn.mp3` (ver «Opciones de lectura»).
-- **Resolución de la portada y de la doble página.** La maqueta de la
-  portada mide 1024×1536 px y la imagen a doble página, recortado su
-  marco, 1127×975 px. En pantallas de alta densidad (Retina) se ven algo
+- **Resolución de la portada y de las imágenes a doble página.** La
+  maqueta de la portada mide 1024×1536 px; la doble página de la Carta
+  VI, 1127×975; las fotos del carrusel, entre 928×694 (el proscynema) y
+  1404×960. En una doble página de escritorio se muestran a unos
+  1100 px de ancho, y en pantallas de alta densidad (Retina) se ven algo
   blandas. Para producción conviene entregarlas al menos al doble:
-  2048×3072 la portada y unos 2300 px de ancho la doble página.
+  2048×3072 la portada y unos 2300 px de ancho las de doble página.
+- **Portada con zona de seguridad.** Con la maqueta actual, la portada
+  solo llena la página en pantallas con página alta (1500×940,
+  1920×1080); en el resto va como lámina montada. Una versión con fondo
+  de sobra alrededor de los textos la llenaría en todas (ver «Portada»).
+- **Pies del carrusel** tomados del álbum, sin las letras de llamada de
+  nota. El del segundo pilono trae «Evergertes» (por Evergetes) en el
+  original; se ha respetado.
 - **Masterización de la música.** «Flauta · intro y percusión» está
   masterizada muy fuerte (−10,7 LUFS) y sus picos llegan a +0,3 dBFS, es
   decir, satura. Para la web conviene una versión normalizada a unos

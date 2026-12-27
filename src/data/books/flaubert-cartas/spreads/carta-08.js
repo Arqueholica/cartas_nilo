@@ -63,6 +63,23 @@ export const spreads08 = [
         { type: 'paragraph', text: "Anoche, en casa del [ht:efendi] adonde fui a buscarlas, había cartas para Maxime, las había incluso para Sasseti,[fn:7] que no recibe nunca. Pero tuyas, ni rastro, ni tampoco de Achille[fn:8], que debería haberme dado alguna noticia sobre ti, ni de Bouilhet[fn:9], ni del tío Parain[fn:10], quien alguna vez habrá tenido que levantarse de buena mañana para escribirme con faltas de ortografía: «Tu madre se encuentra bien». Eso es todo lo que pido, no me parece que sea mucho. ¿Es que ya no pensáis en mí? ¿Acaso va a ser cierto el refrán «los ausentes están equivocados»[fn:11]?" },
         { type: 'paragraph', text: "En cuanto a los detalles de nuestro viaje, dejo las explicaciones para otra ocasión. Ahora tengo prisa: vamos a bajar la catarata[fn:12], nos vamos con nuestro equipaje. El barco seguirá su camino y nosotros el nuestro, a pie. Además, estoy demasiado enojado como para poder concentrarme. La salud de todos es excelente, a excepción de la de Sasseti, que se encuentra algo fatigado por el clima. No sé cómo Maxime no revienta con el furor fotográfico que despliega. Por lo demás se las arregla estupendamente. En cuanto a mí, que no hago otra cosa que contemplar la naturaleza, fumar chibuquís y pasearme bajo el sol; estoy engordando. Y me estoy volviendo muy feo. Mi nariz se ha puesto roja, y le crecen pelos como a la del capitán Barbey[fn:13]." },
         { type: 'paragraph', text: "Adiós, mi adorada madrecita; te beso y te requetebeso." },
+        // Carrusel a doble página, entre las cartas VIII y IX: al estar al
+        // final de la carta, va en la doble página que sigue a su última
+        // página. Recorrido de lo general al detalle. Pies tomados del
+        // álbum (sin las letras de llamada de nota).
+        { type: 'spread-carousel',
+          id: 'c08-file',
+          interval: 3000,
+          items: [
+            { src: '/images/c08-carrusel-1-file-desde-bigeh.jpg',
+              caption: "Vista general de File, tomada desde el extremo sur de la isla de Bigeh." },
+            { src: '/images/c08-carrusel-2-pilono-bajorrelieves.jpg',
+              caption: "Segundo pilono con bajorrelieves de Isis, Horus y el faraón Ptolomeo VIII Evergertes II (182 a.C.-116 a. C.), de la dinastía lágida. Obsérvese en la margen inferior derecha de la imagen, la roca semioval incrustada en el pilono. Se trata de un proscynema que Du Camp recogió también en primer plano. Hadji Ismael aparece sentado en un hueco del pilono, entre las piernas del dios Horus." },
+            { src: '/images/c08-carrusel-3-proscinema.jpg',
+              caption: "Primer plano del proscynema labrado." },
+            { src: '/images/c08-carrusel-4-demotica.jpg',
+              caption: "Segundo pilono, inscripción en escritura demótica en los sillares. A la izquierda del encuadre asoma el extremo superior de la hedyet, la corona que portaban los soberanos del Alto Egipto." },
+          ] },
       ],
     },
     right: { blocks: [] },

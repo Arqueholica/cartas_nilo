@@ -28,12 +28,13 @@ export const chrome = {
   },
 
   /* Galería. En la cabecera, la carta a la que pertenecen las imágenes
-     de la página (cada carta empieza página); en el pie, la sección y la
-     página dentro de ella. */
+     de la página (cada carta empieza página), siempre en el lado
+     exterior: a la izquierda en el verso, a la derecha en el recto. En
+     el pie, la sección y la página dentro de ella. */
   gallery: {
     head: {
-      verso: { left: null, center: 'group', right: null },
-      recto: { left: null, center: 'group', right: null },
+      verso: { left: 'group', center: null, right: null },
+      recto: { left: null, center: null, right: 'group' },
     },
     foot: {
       verso: { left: null, center: 'section', right: null },

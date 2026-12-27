@@ -10,7 +10,7 @@ import ReadingOptions from './ReadingOptions';
  *              (si el navegador la admite)
  *
  * Tema, tamaño de letra, modo del marcador, animaciones y sonido viven
- * en el panel «Opciones de lectura» (botón «Aa»).
+ * en el panel «Opciones de lectura» (botón de ajustes: tres deslizadores).
  *
  * El botón del marcador depende del modo:
  *   manual      pone o quita la cinta en la doble página visible
@@ -105,7 +105,15 @@ export default function Header({ spread, total, label,
             aria-expanded={optionsOpen}
             aria-haspopup="dialog"
           >
-            <span className="ro-trigger-a">A</span><span className="ro-trigger-b">a</span>
+            {/* Deslizadores: el icono habitual de «ajustes» de lectura, que
+                abarca letra, colores, sonido, animaciones y marcador */}
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 6h2.8M11.2 6H20M4 12h8.8M17.2 12H20M4 18h0.8M9.2 18H20" />
+              <circle cx="9"  cy="6"  r="2.2" />
+              <circle cx="15" cy="12" r="2.2" />
+              <circle cx="7"  cy="18" r="2.2" />
+            </svg>
           </button>
           <ReadingOptions
             open={optionsOpen}

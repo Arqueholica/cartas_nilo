@@ -13,6 +13,8 @@ import { useState, useEffect, useCallback } from 'react';
  *   bookmarkMode  'auto'   la cinta sigue la lectura
  *                 'manual' la cinta solo está donde el lector la pone
  *   animations    pasar página con animación
+ *   carousel      los carruseles de imágenes pasan solos (si no, solo
+ *                 con las flechas)
  *   sound         sonido activado (música de fondo del libro)
  *   volume        volumen de la música, 1–10 (por defecto 3: bajo)
  *   muted         silenciado desde la barra (conserva el volumen)
@@ -37,6 +39,7 @@ const DEFAULTS = {
   bookmarkMode: 'auto',
   // Si el sistema pide reducir el movimiento, se respeta de entrada
   animations:   !reducedMotion(),
+  carousel:     !reducedMotion(),
   sound:        true,
   volume:       3,
   muted:        false,

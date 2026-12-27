@@ -150,6 +150,15 @@ export default function ReadingOptions({ open, onClose, prefs, onSet, onFont, so
         <Switch on={prefs.animations} onChange={(v) => onSet('animations', v)} label="Animaciones" />
       </div>
 
+      {/* Carruseles de imágenes: pasan solos o con las flechas */}
+      <div className="ro-row">
+        <span className="ro-label">
+          Carrusel automático
+          <small>Las fotos pasan solas cada pocos segundos</small>
+        </span>
+        <Switch on={prefs.carousel} onChange={(v) => onSet('carousel', v)} label="Carrusel automático" />
+      </div>
+
       {/* Sonido: activar, silenciar y volumen */}
       <div className={`ro-row${soundReady ? '' : ' ro-row--soon'}`}>
         <span className="ro-label">

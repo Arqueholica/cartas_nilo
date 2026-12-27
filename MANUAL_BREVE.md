@@ -92,7 +92,17 @@ Dos detalles que ahorran trabajo:
 - **Las imágenes, a la mayor resolución disponible.** El lector nunca
   amplía una imagen por encima de su tamaño real, para que no pierda
   calidad: una imagen pequeña se verá pequeña. Como referencia, unos
-  2000 px por el lado largo; la portada, unos 2000 × 3000 px.
+  2000 px por el lado largo; la portada, unos 2000 × 3000 px; las
+  imágenes a doble página y las de un carrusel, unos 2300 px de ancho.
+- **La portada, con fondo de sobra.** Cada pantalla da a la página una
+  proporción distinta. Para que la portada llene la página en todas,
+  conviene que el título, el autor y el sello queden dentro de una zona
+  central y que alrededor haya fondo (cielo, arena…) que se pueda
+  recortar sin perder nada.
+- **Imágenes a doble página y carruseles**: se indica tras qué párrafo
+  van (o «al final de la carta»), con las fotos en el orden en que deben
+  pasar y el pie de cada una. Mejor sin el paspartú blanco del escaneo;
+  si lo traen, se recorta.
 - **La música**, en MP3 o AAC, normalizada a unos −16 LUFS y con los
   picos por debajo de −1 dB, para que suene igual de fuerte que el resto
   de contenidos de la web y no sature.

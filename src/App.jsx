@@ -33,6 +33,7 @@ import { normalizeTerm } from './components/book/blocks/parseText';
 import { pageChrome } from './components/book/pageChrome';
 import { spreadAnchor, spreadForAnchor, COVER } from './components/book/anchors';
 import { chrome }     from './data/books/flaubert-cartas/chrome';
+import { ReaderPrefsContext } from './context/ReaderPrefs';
 
 const BOOK_SLUG = 'flaubert-cartas';
 
@@ -322,8 +323,12 @@ export default function App() {
   : current.kind === 'glossary' ? 'Glosario'
   : `Carta ${current.carta || ''}`;
 
+  // Lo que leen los bloques que se mueven (carrusel)
+  const readerCtx = useMemo(() => ({ animations: prefs.animations, carousel: prefs.carousel }),
+                            [prefs.animations, prefs.carousel]);
+
   return (
-    <>
+    <ReaderPrefsContext.Provider value={readerCtx}>
       <Header
         spread={spread}
         total={spreads.length}
@@ -415,6 +420,6 @@ export default function App() {
         signal={`${box.w}x${box.h}x${fontStep}x${layout}`}
         onPages={setPages}
       />
-    </>
+    </ReaderPrefsContext.Provider>
   );
 }

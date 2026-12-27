@@ -82,6 +82,9 @@ const NOTE_TWO_COL_MIN_W = 420;
 /** Alto de caja, en px, a partir del cual la galería pone dos imágenes
  *  por página (por debajo, una) */
 const GALLERY_TWO_MIN_H = 420;
+/** Bloques que ocupan una doble página entera (o una página, en página
+ *  única) y no se reparten con el texto */
+const SPREAD_ART = new Set(['spread-image', 'spread-carousel']);
 
 /** Fracción de la caja que pueden ocupar, juntos, los pies de foto de
  *  una página de galería (y su título); si se pasan, una imagen por página */
@@ -170,7 +173,8 @@ export default function Paginator({ sections, codexWidth, codexHeight, layout = 
         const { block: sb, i: si } = pending.shift();
         const parts = layout === 'spread' ? ['left', 'right'] : ['whole'];
         for (const part of parts) {
-          pages.push({ section: li, blocks: [{ ...sb, part }], tone: 'image', anchor: [si, 0] });
+          pages.push({ section: li, blocks: [{ ...sb, part, artKey: `art-${si}` }],
+                       tone: 'image', anchor: [si, 0] });
         }
       }
     };
@@ -204,8 +208,9 @@ export default function Paginator({ sections, codexWidth, codexHeight, layout = 
       // Cambio de sección: la imagen en espera de la anterior, al final
       if (pending.length && flat[i - 1] && flat[i - 1].li !== item.li) flushSpreads(flat[i - 1].li);
 
-      // Imagen a doble página: en espera hasta la próxima doble página
-      if (block.type === 'spread-image') {
+      // Imagen o carrusel a doble página: en espera hasta la próxima
+      // doble página
+      if (SPREAD_ART.has(block.type)) {
         pending.push({ block, i });
         return;
       }
@@ -478,7 +483,9 @@ export default function Paginator({ sections, codexWidth, codexHeight, layout = 
         style={{ width: boxWidth ? `${boxWidth}px` : '100%' }}
       >
         {boxWidth > 0 && flat.map((item, i) => (
-          <BlockRenderer key={i} block={item.block} />
+          SPREAD_ART.has(item.block.type)
+            ? <div key={i} />                 // no se mide: tiene su propia doble página
+            : <BlockRenderer key={i} block={item.block} />
         ))}
       </div>
     </div>
