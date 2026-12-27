@@ -515,7 +515,7 @@ sup.fn:hover{color:var(--accent-light)}
    no cortan el texto (flotan a su propia página), así que la distancia
    entre el bloque anterior y el siguiente debe medirse como si no
    estuvieran */
-.pg-measure > .fnp{position:absolute;left:0;right:0;top:0}
+.pg-measure > .fnp{position:absolute;left:0;right:0;top:0;height:auto}
 .pg-measure{height:auto!important;max-height:none!important;
   overflow:visible!important;scrollbar-gutter:auto!important;
   display:flow-root}
