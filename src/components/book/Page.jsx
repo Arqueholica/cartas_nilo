@@ -17,9 +17,7 @@
  * Solo las ilustraciones con su nota integrada pueden sobresalir de la
  * caja, mediante la clase .bleed que aplica el propio bloque.
  */
-import { useRef }    from 'react';
 import BlockRenderer from './blocks/BlockRenderer';
-import { useVerticalJustify } from './verticalJustify';
 import Cover         from './blocks/Cover';
 
 function HalfTitle({ bookTitle }) {
@@ -66,10 +64,6 @@ export default function Page({ side, data, onNoteClick, onLightbox, onStart,
   const sideClass = side === 'left' ? 'pg-l' : side === 'single' ? 'pg-s'
                   : side === 'solo' ? 'pg-solo' : 'pg-r';
 
-  // Página de texto que no acaba carta: se cuadra al pie (verticalJustify)
-  const boxRef = useRef(null);
-  useVerticalJustify(boxRef, Boolean(data?.justify), data);
-
   if (!data) return <div className={`pg ${sideClass} pg-blank`} />;
 
   if (data.type === 'halftitle')
@@ -100,7 +94,7 @@ export default function Page({ side, data, onNoteClick, onLightbox, onStart,
     <div className={`pg ${sideClass}${tone}${kind}${opens}`}>
       <Band kind="head" band={chrome.head} />
 
-      <div className="pg-box" ref={boxRef} data-justify={data.justify ? "" : undefined}>
+      <div className="pg-box">
         {(data.blocks || []).map((block, i) => (
           <BlockRenderer
             key={i}

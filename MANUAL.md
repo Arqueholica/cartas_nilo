@@ -479,35 +479,7 @@ el final de una carta, o que lo siguiente no cabe y no se puede partir
 —un bloque indivisible (una nota integrada, una imagen), un párrafo
 que exigiría dejar menos de dos líneas a un lado del corte, o un
 encabezado que no puede quedarse solo al pie—. En la práctica, ese
-hueco no pasa de unas tres líneas, y se cuadra al pintar la página:
-
-**Cuadrar la página al pie** (`verticalJustify.js`). Como en imprenta,
-las pocas líneas que sobran al pie se reparten para que la última línea
-caiga justo en el pie de la caja:
-
-1. **Interlineado**, hasta un 3 % más. No cambia dónde se parten las
-   líneas, solo su separación, y a esa escala no se percibe.
-2. Si no basta, el resto se reparte **a partes iguales entre los
-   bloques** (párrafos, notas integradas), hasta 0,6 líneas por hueco.
-3. Si ni así se llega al pie, la página se deja como está: abrir el
-   interlineado sin cuadrar no aporta nada.
-
-Solo se cuadran las páginas de texto corrido que no acaban una carta
-(el paginador las marca con `justify`): la última página de una carta
-acaba donde acaba el texto, como en un libro impreso. Las notas
-completas, la galería y el glosario no se tocan. Si al cuadrar algo
-fuera a desbordar (una capitular de tres líneas en un párrafo de dos al
-pie), se deshace. No cambia el reparto del texto: si el lector abre una
-nota integrada, la página se desplaza como siempre.
-
-En escritorio y tableta quedan cuadradas prácticamente todas. En
-pantallas pequeñas (móvil, sobre todo girado) alguna página con un
-solo párrafo y sin separaciones que estirar se queda con una o dos
-líneas libres: con un 3 % de interlineado no da para más.
-
-**Holgura al pie.** El paginador deja 2 px sin usar al pie de la caja
-(`SAFETY`), para absorber el redondeo de las alturas a fracciones de
-píxel sin que aparezca una barra de desplazamiento.
+hueco no pasa de unas tres líneas.
 
 ### Imágenes
 
@@ -798,10 +770,9 @@ respecto al texto cambia con la pantalla. Las dos huellas tienen que ser
 idénticas en todas las configuraciones: es la garantía de que al
 repaginar no se pierde ni se duplica nada.
 
-También se buscan **huecos**: páginas de texto que no acaban una carta
-y no llegan al pie. Se cuenta cuántas se han cuadrado, con qué
-interlineado y qué separación máximos, y las que quedan deben tener uno
-de los motivos de arriba.
+También se buscan **huecos**: páginas de texto con más de dos líneas
+libres al pie que no acaban una carta. Cada uno debe tener uno de los
+motivos de arriba.
 
 Además se comprueban en cada una la portada (modo, recorte y que el
 botón no tape el autor), las dobles páginas (sin lomo, folios, pantalla
@@ -822,9 +793,7 @@ por detrás.
 - **El texto manda sobre el bloque.** Antes que dejar un hueco al pie,
   el párrafo se parte, siempre con dos líneas como mínimo a cada lado.
 - **El texto llena la caja**: notas completas e imágenes a doble página
-  flotan y nunca dejan una página a medias; las páginas que no acaban
-  carta se cuadran al pie (interlineado hasta +3 %, y separación entre
-  bloques).
+  flotan y nunca dejan una página a medias.
 - **Las imágenes no se deforman ni se recortan nunca**, ni se amplían
   por encima de su resolución. Se reducen lo necesario para caber en la
   caja; la norma es la del visor ampliado. La única excepción posible es

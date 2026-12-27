@@ -57,9 +57,7 @@ import { measureLines, splitAtVisible, sliceElement } from './splitText';
  * sección, o cuando lo siguiente no cabe y no se puede partir (un
  * bloque indivisible, un párrafo de una sola línea, un encabezado que
  * no puede quedarse solo al pie, o un corte que dejaría menos de dos
- * líneas a un lado). Esas pocas líneas sobrantes se reparten al pintar
- * la página, en el interlineado y entre bloques, para que la última
- * línea caiga en el pie de la caja (ver verticalJustify.js).
+ * líneas a un lado).
  *
  * Cada página lleva `anchor`: [bloque, carácter] del contenido con que
  * empieza (el índice del bloque en la lista plana de todo el libro y,
@@ -80,13 +78,12 @@ const HEADING = new Set(['chapter-header', 'section-title', 'chapter-title',
 const MIN_LINES = 2;
 
 /**
- * Holgura, en px, que se deja sin usar al pie de la caja (2: con 4 se
- * perdían líneas que sí cabían; el desbordamiento se audita).
+ * Holgura, en px, que se deja sin usar al pie de la caja.
  * El navegador redondea las alturas a fracciones de píxel y, sin este
  * margen, una página puede acabar un par de píxeles por debajo del
  * borde y sacar una barra de desplazamiento donde no hace falta.
  */
-const SAFETY = 2;
+const SAFETY = 4;
 
 /** Alto mínimo, en px, para empezar el texto de una nota completa en la
  *  misma página que su cabecera (unas tres líneas) */
@@ -419,19 +416,6 @@ export default function Paginator({ sections, codexWidth, codexHeight, layout = 
           : [prevA[0], prevA[1] + (q - k + 1) / (run + 1)];
       }
       k = j - 1;
-    }
-
-    // ── Páginas que se cuadran al pie ──
-    // Las de texto corrido que no acaban su carta: si les sobran unas
-    // líneas al pie, al pintarlas se reparte ese sobrante en el
-    // interlineado y entre bloques (ver verticalJustify.js).
-    for (let k = 0; k < pages.length; k++) {
-      const pg = pages[k];
-      if (pg.float || pg.blank || pg.tone) continue;
-      if (!pg.blocks.some((b) => b.type === 'paragraph')) continue;
-      let j = k + 1;
-      while (j < pages.length && (pages[j].float || pages[j].blank)) j++;
-      if (pages[j] && pages[j].section === pg.section) pg.justify = true;
     }
 
     // Retirar las copias de medición
