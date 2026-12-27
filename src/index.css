@@ -511,6 +511,11 @@ sup.fn:hover{color:var(--accent-light)}
    le devuelve el contexto de formato que la caja real tiene por su
    desbordamiento, de modo que los márgenes se colapsan igual en los dos
    sitios: si no, la cuenta de lo que cabe no cuadra. */
+/* Las notas completas se miden en la caja oculta pero fuera del flujo:
+   no cortan el texto (flotan a su propia página), así que la distancia
+   entre el bloque anterior y el siguiente debe medirse como si no
+   estuvieran */
+.pg-measure > .fnp{position:absolute;left:0;right:0;top:0}
 .pg-measure{height:auto!important;max-height:none!important;
   overflow:visible!important;scrollbar-gutter:auto!important;
   display:flow-root}

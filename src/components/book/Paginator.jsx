@@ -45,6 +45,20 @@ import { measureLines, splitAtVisible, sliceElement } from './splitText';
  *   signal    valor que, al cambiar, fuerza una nueva medición
  *   onPages   callback con las páginas calculadas
  *
+ * ── Regla de oro: el texto llena la caja ──────────────────────────
+ * El texto corrido llena siempre todo lo que puede de la caja de texto,
+ * respetando los márgenes, las separaciones entre bloques y las notas
+ * integradas (que van donde las pone el texto). Nada que ocupe su
+ * propia página —una nota completa, una imagen o un carrusel a doble
+ * página— corta el texto: queda en espera («flota») y se coloca cuando
+ * la página en curso se ha llenado, justo después de ella (o en la
+ * siguiente doble página libre, si es a doble página). El texto sigue
+ * después sin huecos. Una página solo queda corta al final de una
+ * sección, o cuando lo siguiente no cabe y no se puede partir (un
+ * bloque indivisible, un párrafo de una sola línea, un encabezado que
+ * no puede quedarse solo al pie, o un corte que dejaría menos de dos
+ * líneas a un lado).
+ *
  * Cada página lleva `anchor`: [bloque, carácter] del contenido con que
  * empieza (el índice del bloque en la lista plana de todo el libro y,
  * si es un párrafo partido, el carácter visible en que arranca el
@@ -174,14 +188,31 @@ export default function Paginator({ sections, codexWidth, codexHeight, layout = 
         const parts = layout === 'spread' ? ['left', 'right'] : ['whole'];
         for (const part of parts) {
           pages.push({ section: li, blocks: [{ ...sb, part, artKey: `art-${si}` }],
-                       tone: 'image', anchor: [si, 0] });
+                       tone: 'image', anchor: [si, 0], float: true });
         }
       }
     };
 
+    // ── Notas completas ──
+    // Ocupan su propia página, pero tampoco cortan el texto: quedan en
+    // espera y se colocan en cuanto se llena la página en curso, justo
+    // detrás de ella (la página donde está su llamada, o la siguiente).
+    const notesWaiting = [];
+    const placeNotes = (li) => {
+      while (notesWaiting.length) {
+        const { block: nb, i: ni } = notesWaiting.shift();
+        composeFullNote(els[ni], nb, boxHeight - SAFETY).forEach((part, k) => {
+          pages.push({ section: li, blocks: [part], tone: 'note', anchor: [ni, k], float: true });
+        });
+      }
+    };
+
     const open = (li, tone) => {
+      const here = pages.length && pages[pages.length - 1].section === li;
+      // ¿Hay una nota completa esperando? Va antes de la página nueva
+      if (notesWaiting.length && here) placeNotes(li);
       // ¿Toca colocar una imagen a doble página antes de esta página?
-      if (pending.length && pages.length && pages[pages.length - 1].section === li
+      if (pending.length && here
           && (layout !== 'spread' || secCount(li) % 2 === 0)) placeSpreads(li);
       cur = { section: li, blocks: [], tone };
       pages.push(cur);
@@ -190,12 +221,14 @@ export default function Paginator({ sections, codexWidth, codexHeight, layout = 
       return cur;
     };
 
-    /** Al acabar una sección, la imagen que siga en espera va al final,
-     *  en doble página (con una página en blanco antes si hace falta) */
-    const flushSpreads = (li) => {
+    /** Al acabar una sección, lo que siga en espera va al final: primero
+     *  las notas completas y después las imágenes a doble página (con
+     *  una página en blanco antes si hace falta) */
+    const flushFloats = (li) => {
+      if (notesWaiting.length) placeNotes(li);
       if (!pending.length) return;
       if (layout === 'spread' && secCount(li) % 2 === 1)
-        pages.push({ section: li, blocks: [], blank: true, anchor: pages[pages.length - 1].anchor });
+        pages.push({ section: li, blocks: [], blank: true, float: true });
       placeSpreads(li);
     };
     const avail = () => boxHeight - SAFETY - used;
@@ -205,8 +238,9 @@ export default function Paginator({ sections, codexWidth, codexHeight, layout = 
       const { block } = item;
       const m = metrics[i];
 
-      // Cambio de sección: la imagen en espera de la anterior, al final
-      if (pending.length && flat[i - 1] && flat[i - 1].li !== item.li) flushSpreads(flat[i - 1].li);
+      // Cambio de sección: lo que espera de la anterior, al final de ella
+      if ((pending.length || notesWaiting.length) && flat[i - 1] && flat[i - 1].li !== item.li)
+        flushFloats(flat[i - 1].li);
 
       // Imagen o carrusel a doble página: en espera hasta la próxima
       // doble página
@@ -215,14 +249,11 @@ export default function Paginator({ sections, codexWidth, codexHeight, layout = 
         return;
       }
 
-      // La nota completa ocupa su propia página. Si no cabe en una,
-      // sigue en la siguiente, también con el tinte de nota.
+      // La nota completa ocupa su propia página (si no cabe en una, sigue
+      // en la siguiente, también con el tinte de nota), pero no corta el
+      // texto: espera a que se llene la página en curso. Ver placeNotes.
       if (block.type === 'full-note') {
-        composeFullNote(els[i], block, boxHeight - SAFETY).forEach((part, k) => {
-          open(item.li, 'note').blocks.push(part);
-          cur.anchor = [i, k];
-        });
-        cur = null;                    // lo siguiente abre página nueva
+        notesWaiting.push({ block, i });
         return;
       }
 
@@ -363,7 +394,29 @@ export default function Paginator({ sections, codexWidth, codexHeight, layout = 
       }
     });
 
-    if (pending.length && flat.length) flushSpreads(flat[flat.length - 1].li);
+    if ((pending.length || notesWaiting.length) && flat.length) flushFloats(flat[flat.length - 1].li);
+
+    // ── Anclas de las páginas flotantes ──
+    // Una nota completa o una imagen a doble página se coloca DESPUÉS de
+    // la página que contiene su llamada, pero su bloque está antes en la
+    // lista plana que el final de esa página. Para que las anclas sigan
+    // creciendo página a página (y al repaginar se vuelva a la página
+    // correcta), las páginas flotantes toman un ancla justo anterior a la
+    // de la página de texto que las sigue.
+    for (let k = 0; k < pages.length; k++) {
+      if (!pages[k].float) continue;
+      let j = k;
+      while (j < pages.length && pages[j].float) j++;
+      const next = pages[j]?.anchor;
+      const prevA = pages[k - 1]?.anchor || [0, 0];
+      const run = j - k;
+      for (let q = k; q < j; q++) {
+        pages[q].anchor = next
+          ? [next[0], next[1] - (run - (q - k)) / (run + 1)]
+          : [prevA[0], prevA[1] + (q - k + 1) / (run + 1)];
+      }
+      k = j - 1;
+    }
 
     // Retirar las copias de medición
     scratch.forEach((el) => el.remove());

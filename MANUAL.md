@@ -123,6 +123,11 @@ desplegada. El título lo pone la propia página. Se reconoce por un tinte
 propio del tema y una etiqueta «Nota». El lector pasa página y la
 encuentra abierta; no hay que pulsar nada.
 
+En los datos va donde está su llamada, pero **no corta el texto**:
+flota. El texto sigue llenando la página en curso y la nota se coloca
+justo detrás de ella; el texto continúa después de la nota (ver «El
+texto llena la caja»).
+
 Su composición la calcula el paginador (`composeFullNote`), con una
 norma: **la nota cabe en una página y la imagen es lo más grande
 posible**.
@@ -426,6 +431,28 @@ caja oculta con esas mismas medidas y reparte el contenido por lo que
 cabe. Se recalcula al cambiar el cuerpo de letra o el tamaño de la
 ventana.
 
+**El texto llena la caja.** Es la regla de oro de la composición, y
+así consta al principio de `Paginator.jsx`: el texto corrido llena
+siempre todo lo que puede de la caja, respetando los márgenes, las
+separaciones entre bloques y las notas integradas, que van donde las
+pone el texto. Nada que ocupe su propia página corta el texto:
+
+- Una **nota completa** queda en espera y se coloca en cuanto se llena
+  la página en curso, justo detrás de ella (en doble página, si su
+  llamada está en la página par, la nota queda enfrente).
+- Una **imagen o un carrusel a doble página** espera a la siguiente
+  doble página libre.
+- Si al acabar una carta queda algo en espera, va al final de esa carta,
+  antes de la siguiente.
+
+Para que esto funcione, la nota completa se mide en la caja oculta
+fuera del flujo del texto: la distancia entre el bloque anterior y el
+siguiente se mide como si la nota no estuviera.
+
+Las páginas flotantes toman un ancla justo anterior a la de la página de
+texto que las sigue, de modo que las anclas crecen siempre de página en
+página y al repaginar se vuelve al sitio exacto.
+
 **El texto tiene continuidad.** Un párrafo que no cabe entero no se baja
 a la página siguiente: se parte por la última línea que cabe y sigue
 arriba de la siguiente, de modo que cada página queda llena hasta el
@@ -448,7 +475,11 @@ píxeles enteros: medio píxel de más en la caja de medición basta para
 que una línea quepa allí y no en la página real.
 
 Las páginas que acaban antes de tiempo son solo las que tienen motivo:
-el final de una carta y la que precede a una nota completa.
+el final de una carta, o que lo siguiente no cabe y no se puede partir
+—un bloque indivisible (una nota integrada, una imagen), un párrafo
+que exigiría dejar menos de dos líneas a un lado del corte, o un
+encabezado que no puede quedarse solo al pie—. En la práctica, ese
+hueco no pasa de unas tres líneas.
 
 ### Imágenes
 
@@ -732,10 +763,16 @@ El libro se recorre entero en nueve configuraciones: escritorio a
 1280×800, 1366×768, 1500×940 y 1920×1080; móvil en vertical y en
 horizontal; Android; y tableta en vertical y en horizontal.
 En cada una se comprueba que ninguna página desborda, ni hacia abajo ni
-hacia los lados (columnas de las notas), y se calcula una **huella del
-texto completo** —todo el texto de las cartas y las notas, sin
-espacios—. La huella tiene que ser idéntica en todas las configuraciones:
-es la garantía de que al repaginar no se pierde ni se duplica nada.
+hacia los lados (columnas de las notas), y se calculan dos **huellas**
+—todo el texto corrido de las cartas, y todo el de las notas completas,
+sin espacios—. Van por separado porque las notas flotan y su posición
+respecto al texto cambia con la pantalla. Las dos huellas tienen que ser
+idénticas en todas las configuraciones: es la garantía de que al
+repaginar no se pierde ni se duplica nada.
+
+También se buscan **huecos**: páginas de texto con más de dos líneas
+libres al pie que no acaban una carta. Cada uno debe tener uno de los
+motivos de arriba.
 
 Además se comprueban en cada una la portada (modo, recorte y que el
 botón no tape el autor), las dobles páginas (sin lomo, folios, pantalla
@@ -755,6 +792,8 @@ por detrás.
   numeración es propia: la del PDF no se arrastra.
 - **El texto manda sobre el bloque.** Antes que dejar un hueco al pie,
   el párrafo se parte, siempre con dos líneas como mínimo a cada lado.
+- **El texto llena la caja**: notas completas e imágenes a doble página
+  flotan y nunca dejan una página a medias.
 - **Las imágenes no se deforman ni se recortan nunca**, ni se amplían
   por encima de su resolución. Se reducen lo necesario para caber en la
   caja; la norma es la del visor ampliado. La única excepción posible es
